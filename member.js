@@ -3,6 +3,7 @@ import { logoUrl, BRAND, MARK, TAGLINE } from './brand.js';
 import { invoiceData, invoiceHtml, INVOICE_CSS, printInvoice } from './invoice.js';
 import { supabase, configured } from './supabase.js';
 import { showLoader } from './loader.js';
+import { isApp, WEB_ORIGIN } from './app.js';
 import { SITE, DAYS, openStatus, fmtTime } from './site-config.js';
 import { esc, parse, today, addDays, addMonths, diffDays, mKey, curMonth, shiftMonth, fmtDate, fmtShort, fmtMonth, lineChart } from './lib.js';
 
@@ -231,11 +232,11 @@ document.addEventListener('submit', async e => {
   try {
     if (f.id === 'authForm') {
       if (f.dataset.mode === 'signup') {
-        const { data, error } = await supabase.auth.signUp({ email: v.email, password: v.password, options: { data: { full_name: v.name, phone: (v.phone || '').trim(), portal: 'member' }, emailRedirectTo: location.origin + '/member.html' } });
+        const { data, error } = await supabase.auth.signUp({ email: v.email, password: v.password, options: { data: { full_name: v.name, phone: (v.phone || '').trim(), portal: 'member' }, emailRedirectTo: (isApp ? WEB_ORIGIN : location.origin) + '/member.html' } });
         if (error) throw error;
         if (!data.session) { renderLogin('signin', `<div class="ok">Login created. Open the confirmation link we sent to ${esc(v.email)}, then sign in here.</div>`); return; }
       } else if (f.dataset.mode === 'forgot') {
-        const { error } = await supabase.auth.resetPasswordForEmail(v.email, { redirectTo: location.origin + '/member.html' }); if (error) throw error;
+        const { error } = await supabase.auth.resetPasswordForEmail(v.email, { redirectTo: (isApp ? WEB_ORIGIN : location.origin) + '/member.html' }); if (error) throw error;
         msg.innerHTML = `<div class="ok">If ${esc(v.email)} has a login, a reset link is on its way.</div>`;
       } else { const { error } = await supabase.auth.signInWithPassword({ email: v.email, password: v.password }); if (error) throw error; }
     }
