@@ -50,26 +50,6 @@ const I = {
 };
 const icon = k => `<svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k] || I.strength}</svg>`;
 
-/* ---------------- the rack: one bar, plates of rising height (from the logo) ---------------- */
-function rack() {
-  // right-hand stack mirrors the logo: plates get taller towards the inside
-  const R = [[1052, 76, 30, 108, 'p1'], [1010, 46, 36, 168, 'p2'], [962, 12, 42, 236, 'p3']];
-  const L = [[108, 76, 30, 108, 'q1'], [146, 46, 36, 168, 'q2'], [196, 12, 42, 236, 'q3']];
-  const plate = ([x, y, w, h, c], dir) => `<g class="plate ${c}" style="--from:${dir * 140}px"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="url(#cu)"/><rect x="${x + 5}" y="${y + 12}" width="4" height="${h - 24}" rx="2" fill="#FFE3CC" opacity=".35"/></g>`;
-  return `<div class="rack" aria-hidden="true"><svg viewBox="0 0 1200 260" preserveAspectRatio="xMidYMid meet">
-    <defs>
-      <linearGradient id="cu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--cu-hi)"/><stop offset=".5" style="stop-color:var(--cu)"/><stop offset="1" style="stop-color:var(--cu-deep)"/></linearGradient>
-      <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4E4038"/><stop offset=".5" stop-color="#C9A58A"/><stop offset="1" stop-color="#2E2520"/></linearGradient>
-      <radialGradient id="floor" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#000" stop-opacity=".7"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
-    </defs>
-    <ellipse cx="600" cy="252" rx="560" ry="10" fill="url(#floor)"/>
-    <rect class="bar" x="20" y="124" width="1160" height="12" rx="6"/>
-    <g stroke="#2A221D" stroke-opacity=".6">${Array.from({ length: 40 }, (_, i) => `<path d="M${430 + i * 8.5} 125v10"/>`).join('')}</g>
-    <rect x="248" y="112" width="14" height="36" rx="3" fill="url(#steel)"/><rect x="938" y="112" width="14" height="36" rx="3" fill="url(#steel)"/>
-    ${L.map(p => plate(p, -1)).join('')}${R.map(p => plate(p, 1)).join('')}
-  </svg></div>`;
-}
-
 const EQ_ART = {
   treadmill: `<svg viewBox="0 0 200 150"><path class="soft" d="M14 136h172"/><path d="M26 118 L172 100 L176 111 L30 129 Z"/><circle cx="34" cy="124" r="5"/><circle cx="168" cy="106" r="5"/><path class="soft" d="M50 117l100-12M60 120l90-11"/><path d="M152 102 L138 42"/><path d="M146 66 L110 72"/><rect x="118" y="24" width="48" height="20" rx="4" transform="rotate(-12 142 34)"/></svg>`,
   rack: `<svg viewBox="0 0 200 150"><path class="soft" d="M10 138h180"/><path d="M48 138V16M152 138V16M40 16h120M48 60h-8M152 60h8"/><path d="M14 58h172" stroke-width="4"/><rect x="18" y="38" width="12" height="40" rx="3" class="fillcu"/><rect x="30" y="44" width="8" height="28" rx="2" class="fillcu"/><rect x="170" y="38" width="12" height="40" rx="3" class="fillcu"/><rect x="162" y="44" width="8" height="28" rx="2" class="fillcu"/><path d="M70 112h60M78 112v26M122 112v26"/></svg>`,
@@ -88,22 +68,22 @@ const cultPlans = () => livePlans(C).filter(p => p.cult).map(p => p.name);
    Order: hero (facts) → plans → what you get → offers → trial → training → member app → extras
    → equipment → visit → good to know. Each fact appears once; later sections refer back to it. */
 const dashUrl = SITE.dashboardUrl || '#';
-const header = () => `<header class="top" id="top"><div class="wrap top-in">
+const header = () => `<header class="top" id="top"><div class="wrap"><div class="top-in glass">
   <a class="logo" href="#" aria-label="${esc(BRAND)} home">${MARK}<span class="wm"><b>JARIN</b><small>FITNESS STUDIO</small></span></a>
-  <nav class="nav" aria-label="Sections"><a href="#plans">Plans</a><a href="#offers" id="navOffers" hidden>Offers</a><a href="#trial">Trial</a><a href="#training">Training</a><a href="#digital">App</a><a href="#visit">Visit</a></nav>
+  <nav class="nav" aria-label="Sections"><a href="#studio">Studio</a><a href="#plans">Plans</a><a href="#offers" id="navOffers" hidden>Offers</a><a href="#trial">Trial</a><a href="#training">Training</a><a href="#visit">Visit</a></nav>
   <div class="logins" role="group" aria-label="Sign in">
     <a href="${esc(dashUrl)}" aria-label="Employee login">${icon('staff')}<span>Employee</span></a>
     <a class="member" href="/member" aria-label="Member login">${icon('member')}<span>Member</span></a>
   </div>
   <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false">${icon('menu')}</button>
-</div></header>`;
+</div></div></header>`;
 
 const FACT_ICONS = ['sq', 'calendar', 'strength', 'coach'];
-const facts = () => `<div class="facts" id="facts">${C.facts.slice(0, 4).map((f, i) => `<div class="fact">${icon(FACT_ICONS[i] || 'check')}<div><b>${esc(f.value)}</b><span>${esc(f.label)}</span></div></div>`).join('')}</div>`;
+const facts = () => `<div class="facts" id="facts">${C.facts.slice(0, 4).map((f, i) => `<div class="fact glass">${icon(FACT_ICONS[i] || 'check')}<div><b>${esc(f.value)}</b><span>${esc(f.label)}</span></div></div>`).join('')}</div>`;
 
 function hero() {
   const st = openStatus();
-  return `<section class="hero"><div class="wrap">
+  return `<section class="hero"><div class="hero-photo" aria-hidden="true"><img src="/photos/floor.webp" srcset="/photos/floor-sm.webp 800w, /photos/floor.webp 1600w" sizes="100vw" alt="" fetchpriority="high" decoding="async"></div><div class="wrap">
     <div class="hero-top">${C.fees.banner ? `<span class="banner" id="banner">${esc(C.fees.banner)}</span>` : '<span id="banner" hidden></span>'}<p class="open ${st.open ? 'on' : ''}" id="openNow"><i></i><span>${esc(st.label)}</span></p></div>
     <div class="hero-grid">
       <h1><span>Glow up.</span><span>Lift up.</span><span>Level up.</span></h1>
@@ -112,10 +92,25 @@ function hero() {
         <div class="cta"><a class="btn btn-cu" href="#trial">Book a trial day</a><a class="btn btn-line" href="#plans">See plans</a></div>
       </div>
     </div>
-    ${rack()}
     ${facts()}
   </div></section>`;
 }
+
+/* ---------------- inside the studio: AI concept photography ---------------- */
+const SHOTS = [
+  ['functional', 'Functional zone', 'Turf, sled, kettlebells and ropes', 'g-big', 'Functional training area with turf, a sled, kettlebells and battle ropes'],
+  ['strength', 'Strength', 'Power racks, bars and plates', 'g-tall', 'Row of power racks with loaded barbells under copper lights'],
+  ['reception', 'Welcome desk', 'Check in and meet your coach', '', 'Reception counter with a copper edge and a small lounge'],
+  ['lockers', 'Lockers & changing', 'Clean, calm and secure', '', 'Black lockers with copper handles and a wooden bench'],
+  ['dumbbells', 'Free weights', 'Everything you need to progress', '', 'Row of black hex dumbbells on a copper rack'],
+  ['cardio', 'Cardio', 'Treadmills and bikes, fully air-conditioned', 'g-wide', 'Row of treadmills and bikes facing a warm-lit glass wall'],
+  ['recovery', 'Refuel & recover', 'Shakes, towels and mobility kit', '', 'Counter with protein shakers, juice and folded towels'],
+];
+const studio = () => `<section class="studio" id="studio"><div class="wrap">
+  <div class="sec-top"><div>${plates}<h2>Inside JARIN</h2></div><p class="lede">One air-conditioned floor for strength, cardio and coaching, lit in our own copper glow.</p></div>
+  <div class="gallery">${SHOTS.map(([id, t, s, cls, alt], i) => `<figure class="shot ${cls}"><img src="/photos/${id}-sm.webp" srcset="/photos/${id}-sm.webp 800w, /photos/${id}.webp 1600w" sizes="${cls === 'g-big' || cls === 'g-wide' ? '(max-width:880px) 100vw, 66vw' : '(max-width:880px) 100vw, 33vw'}" alt="${esc(alt)}" loading="lazy" decoding="async"><figcaption class="glass"><b>${esc(t)}</b><span>${esc(s)}</span></figcaption></figure>`).join('')}</div>
+  <p class="ai-note">Photos are AI-created concept images of the JARIN studio. Come in for a tour of the real floor.</p>
+</div></section>`;
 
 function marquee() {
   const set = ['Strength', 'HIIT', 'Cardio', 'Functional', 'Bodybuilding', 'Personal training'].map(w => `<span>${esc(w)}</span><i></i>`).join('');
@@ -264,12 +259,16 @@ const footer = () => `<footer><div class="wrap">
 /* ---------------- render ---------------- */
 showLoader();
 mountPlayer();
-document.getElementById('app').innerHTML = header() + '<main>' + hero() + marquee() + plans() + benefits() + offers() + trial() + training() + digital() + extras() + equipment() + visit() + terms() + '</main>' + footer();
+document.getElementById('app').innerHTML = header() + '<main>' + hero() + marquee() + studio() + plans() + benefits() + offers() + trial() + training() + digital() + extras() + equipment() + visit() + terms() + '</main>' + footer();
 mountChat();
 marqueeFx(); scrollFx(); pointerFx();
 
 const top = document.getElementById('top');
-const onScroll = () => top.classList.toggle('solid', window.scrollY > 10);
+let lastY = scrollY;
+const onScroll = () => {
+  const y = scrollY; top.classList.toggle('solid', y > 10);
+  if (Math.abs(y - lastY) > 6) { top.classList.toggle('compact', y > lastY && y > 240 && !top.classList.contains('open')); lastY = y; }
+};
 addEventListener('scroll', onScroll, { passive: true }); onScroll();
 const burger = document.getElementById('burger');
 burger.addEventListener('click', () => { const o = top.classList.toggle('open'); burger.setAttribute('aria-expanded', String(o)); });

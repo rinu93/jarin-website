@@ -442,3 +442,189 @@ footer{padding-block:64px calc(40px + env(safe-area-inset-bottom,0px));border-to
 @keyframes jfs-rep-a{0%,55%,100%{transform:none}70%{transform:translate(14px,-26px)}80%{transform:translate(14px,-26px)}}
 @keyframes jfs-rep-b{0%,55%,100%{transform:none}70%{transform:translate(-14px,26px)}80%{transform:translate(-14px,26px)}}
 @keyframes jfs-glow{0%,55%,100%{filter:none}72%{filter:drop-shadow(0 0 6px rgba(232,162,114,.75))}}
+
+/* =====================================================================
+   v8 · Liquid glass (after Apple's iOS 26 material) on the dark copper base.
+   Glass is kept to the floating, functional layer: the header capsule,
+   controls, captions and stat tiles over photos. Content cards stay solid
+   "standard material" so text stays easy to read.
+   ===================================================================== */
+:root{--glass-tint:rgba(26,20,16,.34);--glass-rim:rgba(255,238,224,.18);--glass-blur:20px}
+.glass{position:relative;isolation:isolate;
+  background:linear-gradient(180deg,rgba(255,240,228,.11),rgba(255,240,228,.025) 45%,rgba(255,240,228,.05)),var(--glass-tint);
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(180%) brightness(1.06);backdrop-filter:blur(var(--glass-blur)) saturate(180%) brightness(1.06);
+  border:1px solid var(--glass-rim);
+  box-shadow:inset 0 1px 0 rgba(255,250,244,.30),inset 0 -1px 1px rgba(0,0,0,.28),inset 0 0 18px rgba(255,236,220,.04),0 18px 40px -22px rgba(0,0,0,.85)}
+/* specular highlight: follows the pointer, rests at the top-left like light from above */
+.glass::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(160px 110px at var(--mx,22%) var(--my,0%),rgba(255,236,218,.20),transparent 70%);transition:background-position .2s}
+/* rim light: bright top-left edge melting into a copper bottom-right edge */
+.glass::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.06) 32%,rgba(255,255,255,0) 60%,color-mix(in srgb,var(--cu) 70%,transparent));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+
+/* header: a floating capsule that tucks in while you scroll down and returns when you scroll up */
+.top,.top.solid{background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;padding-top:calc(12px + env(safe-area-inset-top,0px));transition:transform .45s cubic-bezier(.3,.7,.2,1)}
+.top-in{height:64px;gap:22px;padding:0 10px 0 18px;border-radius:999px;transition:height .45s cubic-bezier(.3,.7,.2,1),padding .45s,max-width .45s,--glass-tint .3s;max-width:100%;margin:0 auto}
+.top.solid .top-in{--glass-tint:rgba(20,15,12,.55)}
+.top.compact .top-in{height:52px;max-width:min(100%,960px)}
+.top.compact .logo .wm small{opacity:0;height:0;margin:0}
+.top.compact .logo .mark{width:34px}
+.logo .mark,.logo .wm small{transition:width .45s,opacity .3s,height .3s,margin .3s}
+.nav a{padding:8px 12px;border-radius:999px;transition:background .2s,color .2s}
+.nav a:hover{background:rgba(255,240,228,.08)}
+.nav{gap:4px}
+.logins{background:rgba(11,9,8,.35);border-color:rgba(255,238,224,.12)}
+@media (max-width:1080px){
+  .top.open .top-in{border-radius:28px}
+  .top.open .nav{top:calc(100% + 8px);left:0;right:0;border-radius:24px;background:rgba(20,15,12,.82);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border:1px solid var(--glass-rim);padding:8px 14px}
+  .top.open .nav a{border-radius:0}
+  .top.open .nav a:last-child{border-bottom:0}
+  .burger{border-radius:999px;border-color:rgba(255,238,224,.18);background:rgba(255,240,228,.06)}
+}
+
+/* hero: photo-led, theme colour washes over the photo */
+.hero{min-height:min(100svh,980px);display:flex;flex-direction:column;justify-content:flex-end;padding-top:calc(130px + env(safe-area-inset-top,0px));padding-bottom:40px}
+.hero::before{z-index:-1;background:linear-gradient(180deg,rgba(11,9,8,.55),rgba(11,9,8,.15) 30%,rgba(11,9,8,.35) 60%,var(--ink) 99%),linear-gradient(90deg,rgba(11,9,8,.8),rgba(11,9,8,.25) 60%,rgba(11,9,8,.1))}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60% 50% at 75% 40%,color-mix(in srgb,var(--glow) 22%,transparent),transparent 70%);mix-blend-mode:soft-light}
+.hero-photo{position:absolute;inset:0;z-index:-2;overflow:hidden}
+.hero-photo img{width:100%;height:100%;object-fit:cover;object-position:60% 50%;transform:scale(1.06);will-change:transform;filter:saturate(1.05) contrast(1.05)}
+.hero-grid{align-items:end}
+.hero h1{text-shadow:0 2px 40px rgba(0,0,0,.45)}
+.hero .lede{color:#E2D6CB}
+.banner{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.facts{gap:12px;border-top:0;margin-top:56px}
+.fact,.fact + .fact{padding:18px 18px 20px;border:1px solid var(--glass-rim);border-radius:22px}
+.fact + .fact{border-left:1px solid var(--glass-rim)}
+@media (max-width:880px){.fact:nth-child(n+3),.fact:nth-child(3){border-top:1px solid var(--glass-rim);padding-left:18px;border-left:1px solid var(--glass-rim)}}
+@media (max-width:560px){.fact + .fact{border-top:1px solid var(--glass-rim);padding-left:18px}.facts{grid-template-columns:1fr 1fr}.fact{flex-direction:column;gap:8px}.fact b{font-size:22px}}
+
+/* glass buttons */
+.btn-line{position:relative;background:linear-gradient(180deg,rgba(255,240,228,.12),rgba(255,240,228,.03)),rgba(26,20,16,.3);
+  -webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%);border-color:rgba(255,238,224,.22);
+  box-shadow:inset 0 1px 0 rgba(255,250,244,.28),0 10px 24px -16px rgba(0,0,0,.9)}
+.btn-line:hover{border-color:color-mix(in srgb,var(--cu) 70%,transparent);color:var(--cream);background:radial-gradient(120px 60px at var(--mx,50%) var(--my,0%),color-mix(in srgb,var(--cu) 26%,transparent),transparent 70%),rgba(26,20,16,.35)}
+.btn-cu{box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 6px rgba(0,0,0,.18),0 14px 34px -14px color-mix(in srgb,var(--glow) 70%,transparent)}
+.btn{transition:transform .25s cubic-bezier(.3,.7,.2,1),background .2s,border-color .2s,box-shadow .2s}
+.btn:active{transform:scale(.97)}
+
+/* content cards: solid "standard material", concentric corners */
+.plan,.offer,.ex,.form,.box,.eq{background:color-mix(in srgb,var(--char) 86%,transparent);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border-color:rgba(255,238,224,.08);box-shadow:inset 0 1px 0 rgba(255,250,244,.06)}
+.plan.pop{background:linear-gradient(180deg,color-mix(in srgb,var(--cu) 16%,transparent),color-mix(in srgb,var(--char) 90%,transparent) 55%)}
+.tabs button[aria-selected="true"]{box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+
+/* inside JARIN: bento gallery with glass captions */
+.gallery{display:grid;grid-auto-flow:dense;grid-template-columns:repeat(3,1fr);grid-auto-rows:clamp(180px,19vw,260px);gap:14px}
+.shot{position:relative;margin:0;border-radius:28px;overflow:hidden;background:var(--char);isolation:isolate}
+.shot img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 1.2s cubic-bezier(.2,.7,.2,1),filter .6s}
+.shot:hover img{transform:scale(1.05)}
+.shot::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(11,9,8,.55));pointer-events:none}
+.g-big{grid-column:span 2;grid-row:span 2}
+.g-tall{grid-row:span 2}
+.g-wide{grid-column:span 2}
+.shot figcaption{position:absolute;left:12px;bottom:12px;right:auto;max-width:calc(100% - 24px);z-index:1;padding:10px 16px 11px;border-radius:18px;display:flex;flex-direction:column;gap:1px;line-height:1.25}
+.shot figcaption b{font:800 18px/1.1 var(--display);text-transform:uppercase;letter-spacing:.04em}
+.shot figcaption span{font-size:13px;color:#DCCFC3}
+.ai-note{margin-top:14px;font-size:13px;color:var(--smoke)}
+@media (max-width:880px){
+  .gallery{grid-template-columns:1fr 1fr;grid-auto-rows:200px}
+  .g-big{grid-column:span 2;grid-row:span 2}.g-tall{grid-row:span 2}.g-wide{grid-column:span 2}
+}
+@media (max-width:560px){
+  .gallery{grid-template-columns:1fr 1fr;grid-auto-rows:150px;gap:10px}
+  .shot{border-radius:22px}
+  .g-big{grid-row:span 2}
+  .shot figcaption{left:8px;bottom:8px;padding:8px 12px;border-radius:14px}
+  .shot figcaption b{font-size:15px}.shot figcaption span{display:none}
+}
+
+/* the floating players over the page also become glass */
+.np{background:linear-gradient(180deg,rgba(255,240,228,.1),rgba(255,240,228,.02)),rgba(26,20,16,.45)!important;-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border:1px solid var(--glass-rim)!important;box-shadow:inset 0 1px 0 rgba(255,250,244,.28),0 18px 40px -20px rgba(0,0,0,.9)!important}
+
+/* accessibility: honour "reduce transparency" and "increase contrast" */
+@media (prefers-reduced-transparency: reduce){
+  .glass,.btn-line,.np,.plan,.offer,.ex,.form,.box,.eq,.top.open .nav{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--char-2)!important}
+  .glass::before,.glass::after{display:none}
+}
+@media (prefers-contrast: more){
+  .glass,.btn-line{background:var(--char-2);border-color:var(--cream)}
+  .glass::before,.glass::after{display:none}
+  .hero::before{background:rgba(11,9,8,.82)}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .glass,.btn-line{background:rgba(26,20,16,.9)}
+}
+@media (prefers-reduced-motion: reduce){.top-in,.shot img{transition:none}}
+
+/* phones: slimmer capsule, and the theme player tucks into a small pill so it never covers buttons */
+@media (max-width:560px){
+  .top-in{height:58px;padding:0 6px 0 14px;gap:10px}
+  .logo .mark{width:34px}.logo .wm b{font-size:23px}.logo .wm small{font-size:8px;letter-spacing:.36em}
+  .top.compact .top-in{height:50px}
+  .burger{width:42px;height:42px}
+  .np{padding:6px;gap:6px;border-radius:16px}
+  .np .np-txt,.np .np-eq,.np [data-np=prev]{display:none}
+  .np-art{width:38px;height:38px;padding-bottom:8px;border-radius:10px}
+  .hero{min-height:auto;padding-bottom:28px}
+}
+
+/* =====================================================================
+   v9 · new-age motion
+   1. The hero builds itself the moment the logo intro clears (html.jl-on is removed).
+   2. Sections reveal as they scroll in, driven by the scroll itself (no timers).
+   3. Moving between the website and the Member portal blurs through glass.
+   Everything here is skipped for people who ask for reduced motion.
+   ===================================================================== */
+@media (prefers-reduced-motion:no-preference){
+  /* 1 · hero entrance */
+  .hero h1 span{animation:none}
+  html.jl-on .hero-photo,html.jl-on .hero h1,html.jl-on .hero-top>*,html.jl-on .hero .lede,html.jl-on .hero .cta,html.jl-on .fact,html.jl-on .top-in{opacity:0}
+  html:not(.jl-on) .hero-photo{animation:jfs-photo 2.2s cubic-bezier(.16,1,.3,1) both}
+  html:not(.jl-on) .hero h1 span{animation:jfs-line 1.1s cubic-bezier(.16,1,.3,1) both}
+  html:not(.jl-on) .hero h1 span:nth-child(1){animation-delay:.25s}
+  html:not(.jl-on) .hero h1 span:nth-child(2){animation-delay:.4s}
+  html:not(.jl-on) .hero h1 span:nth-child(3){animation-delay:.55s}
+  html:not(.jl-on) .hero-top>*,html:not(.jl-on) .hero .lede,html:not(.jl-on) .hero .cta{animation:jfs-soft 1s cubic-bezier(.16,1,.3,1) both}
+  html:not(.jl-on) .hero-top>*{animation-delay:.15s}
+  html:not(.jl-on) .hero .lede{animation-delay:.75s}
+  html:not(.jl-on) .hero .cta{animation-delay:.9s}
+  html:not(.jl-on) .fact{animation:jfs-glass 1.1s cubic-bezier(.16,1,.3,1) both}
+  html:not(.jl-on) .fact:nth-child(1){animation-delay:1s}
+  html:not(.jl-on) .fact:nth-child(2){animation-delay:1.1s}
+  html:not(.jl-on) .fact:nth-child(3){animation-delay:1.2s}
+  html:not(.jl-on) .fact:nth-child(4){animation-delay:1.3s}
+  html:not(.jl-on) .top-in{animation:jfs-drop 1s cubic-bezier(.16,1,.3,1) .1s both}
+
+  /* glass sheen sweeping across the copper buttons on hover */
+  .btn-cu{position:relative;overflow:hidden;isolation:isolate}
+  .btn-cu::after{content:"";position:absolute;inset:-2px;z-index:-1;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);translate:-120% 0;transition:translate .8s cubic-bezier(.16,1,.3,1)}
+  .btn-cu:hover::after{translate:120% 0}
+}
+@keyframes jfs-photo{from{opacity:0;scale:1.22;filter:blur(18px) brightness(.35)}60%{opacity:1}to{opacity:1;scale:1;filter:none}}
+@keyframes jfs-line{from{opacity:0;translate:0 55%;filter:blur(10px);clip-path:inset(0 0 100% 0)}to{opacity:1;translate:0 0;filter:none;clip-path:inset(-20% -5% -20% -5%)}}
+@keyframes jfs-soft{from{opacity:0;translate:0 18px;filter:blur(8px)}to{opacity:1;translate:0 0;filter:none}}
+@keyframes jfs-glass{from{opacity:0;translate:0 30px;scale:.96;filter:blur(6px)}to{opacity:1;translate:0 0;scale:1;filter:none}}
+@keyframes jfs-drop{from{opacity:0;translate:0 -24px;scale:.94}to{opacity:1;translate:0 0;scale:1}}
+
+/* 2 · scroll-driven reveals (browsers that support them; others simply show the content) */
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion:no-preference){
+    .sec-top h2,.trial h2,.digital h2{animation:jfs-title linear both;animation-timeline:view();animation-range:entry 0% entry 80%}
+    .sec-top .lede{animation:jfs-soft linear both;animation-timeline:view();animation-range:entry 10% entry 90%}
+    .shot{animation:jfs-shot linear both;animation-timeline:view();animation-range:entry 0% cover 35%}
+    .shot img{animation:jfs-zoom linear both;animation-timeline:view();animation-range:entry 0% exit 100%}
+    .pstep,.plan,.offer,.ex,.eq,.tr,.box,.form,.ben-wrap,.dig-list li,.steps li{animation:jfs-card linear both;animation-timeline:view();animation-range:entry 5% cover 28%}
+  }
+}
+@keyframes jfs-title{from{opacity:0;translate:0 40px;filter:blur(14px);letter-spacing:.08em}to{opacity:1;translate:0 0;filter:none}}
+@keyframes jfs-shot{from{opacity:.2;clip-path:inset(16% 10% 0 10% round 40px)}to{opacity:1;clip-path:inset(0 round 28px)}}
+@keyframes jfs-zoom{from{scale:1.22}to{scale:1.02}}
+@keyframes jfs-card{from{opacity:0;translate:0 60px;scale:.97;filter:blur(6px)}to{opacity:1;translate:0 0;scale:1;filter:none}}
+
+/* 3 · page-to-page transition through glass (website ↔ Member portal) */
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:jfs-vt-out .45s cubic-bezier(.4,0,.2,1) both}
+::view-transition-new(root){animation:jfs-vt-in .6s cubic-bezier(.16,1,.3,1) both}
+@keyframes jfs-vt-out{to{opacity:0;scale:.97;filter:blur(16px) brightness(.6)}}
+@keyframes jfs-vt-in{from{opacity:0;scale:1.03;filter:blur(16px)}}
+@media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}
