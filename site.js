@@ -1,6 +1,6 @@
 import './site.css';
 import { SITE, openStatus, fmtTime, waNumber, telNumber } from './site-config.js';
-import { DEFAULT_CONTENT, contentFromRows, applyToSite, livePlans, perMonth, periodLabel, money as rupees, OFFER_KINDS } from './content.js';
+import { DEFAULT_CONTENT, contentFromRows, applyToSite, livePlans, perMonth, periodLabel, money as rupees, OFFER_KINDS, PAGE_PHOTOS } from './content.js';
 import { showLoader } from './loader.js';
 import { MARK, BRAND } from './brand.js';
 import { supabase, configured } from './supabase.js';
@@ -106,16 +106,13 @@ function hero() {
 /* ---------------- inside the studio: AI concept photography ---------------- */
 const SHOTS = [
   ['functional', 'Functional zone', 'Turf, sled, kettlebells and ropes', 'g-big', 'Functional training area with turf, a sled, kettlebells and battle ropes'],
-  ['strength', 'Strength', 'Power racks, bars and plates', 'g-tall', 'Row of power racks with loaded barbells under copper lights'],
-  ['reception', 'Welcome desk', 'Check in and meet your coach', '', 'Reception counter with a copper edge and a small lounge'],
-  ['lockers', 'Lockers & changing', 'Clean, calm and secure', '', 'Black lockers with copper handles and a wooden bench'],
-  ['dumbbells', 'Free weights', 'Everything you need to progress', '', 'Row of black hex dumbbells on a copper rack'],
-  ['cardio', 'Cardio', 'Treadmills and bikes, fully air-conditioned', 'g-wide', 'Row of treadmills and bikes facing a warm-lit glass wall'],
-  ['recovery', 'Refuel & recover', 'Shakes, towels and mobility kit', '', 'Counter with protein shakers, juice and folded towels'],
+  ['cardio', 'Cardio', 'Treadmills and bikes, fully air-conditioned', '', 'Row of treadmills and bikes facing a warm-lit glass wall'],
+  ['mobility', 'Mobility corner', 'Mats, rollers and bands', '', 'Stretching corner with mats, foam rollers and resistance bands'],
+  ['physio', 'Physio room', 'Assessment and recovery care', 'g-full', 'Physiotherapy room with a treatment table'],
 ];
 const studio = () => `<section class="studio" id="studio"><div class="wrap">
   <div class="sec-top"><div>${plates}<h2>Inside JARIN</h2></div><p class="lede">One air-conditioned floor for strength, cardio and coaching, lit in our own copper glow.</p></div>
-  <div class="gallery">${SHOTS.map(([id, t, s, cls, alt], i) => `<figure class="shot ${cls}"><img src="/photos/${id}-sm.webp" srcset="/photos/${id}-sm.webp 800w, /photos/${id}.webp 1600w" sizes="${cls === 'g-big' || cls === 'g-wide' ? '(max-width:880px) 100vw, 66vw' : '(max-width:880px) 100vw, 33vw'}" alt="${esc(alt)}" loading="lazy" decoding="async"><figcaption class="glass"><b>${esc(t)}</b><span>${esc(s)}</span></figcaption></figure>`).join('')}</div>
+  <div class="gallery">${SHOTS.map(([id, t, s, cls, alt], i) => `<figure class="shot ${cls}"><img src="/photos/${id}-sm.webp" srcset="/photos/${id}-sm.webp 800w, /photos/${id}.webp 1600w" sizes="${cls === 'g-big' || cls === 'g-wide' || cls === 'g-full' ? '(max-width:880px) 100vw, 66vw' : '(max-width:880px) 100vw, 33vw'}" alt="${esc(alt)}" loading="lazy" decoding="async"><figcaption class="glass"><b>${esc(t)}</b><span>${esc(s)}</span></figcaption></figure>`).join('')}</div>
   <p class="ai-note">Photos are AI-created concept images of the JARIN studio. Come in for a tour of the real floor.</p>
 </div></section>`;
 
@@ -312,7 +309,7 @@ function setPage(id, first) {
   if (out && !reduceMotion) out.animate([{ opacity: 1, filter: 'blur(0)', transform: 'none' }, { opacity: 0, filter: 'blur(14px)', transform: 'scale(.98)' }], { duration: 320, easing: 'ease-in' }).onfinish = swap;
   else swap();
   document.documentElement.dataset.page = id;
-  backdrop.go(PAGES.find(p => p[0] === id)[3], { mode: first ? 'fade' : 'blur' });
+  backdrop.useSet(PAGE_PHOTOS[id], { mode: first ? 'fade' : 'blur' });
   placeLens(!first);
   return true;
 }

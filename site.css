@@ -668,3 +668,5 @@ footer{background:rgba(11,9,8,.72);-webkit-backdrop-filter:blur(18px);backdrop-f
 .hero{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 .sec-top .lede,.lede{color:#DDD0C4}
 html.has-bd:not([data-page=home]) .bd{--bd-scrim:linear-gradient(90deg,rgba(11,9,8,.86),rgba(11,9,8,.62) 55%,rgba(11,9,8,.5)),linear-gradient(0deg,rgba(11,9,8,.75),transparent 50%)}
+.g-full{grid-column:1/-1}
+@media (max-width:880px){.g-full{grid-column:span 2}}
