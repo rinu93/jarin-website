@@ -1,4 +1,3 @@
-import { isApp, WEB_ORIGIN } from './app.js';
 // JARIN Assistant — website chat widget.
 // AI mode: talks to /api/chat (Claude). If that isn't configured or is busy, it switches to a
 // guided mode that answers from site-config.js and collects enquiries itself. Both modes save
@@ -96,7 +95,7 @@ async function send(text) {
   if (state.mode === 'ai' && !state.lead) {
     state.busy = true; draw();
     try {
-      const r = await fetch((isApp ? WEB_ORIGIN : '') + '/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: state.messages.slice(-24) }) });
+      const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: state.messages.slice(-24) }) });
       const data = await r.json().catch(() => ({}));
       state.busy = false;
       if (r.ok && data.reply) { if (data.saved) state.saved = true; say(data.reply); return; }
