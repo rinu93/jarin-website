@@ -750,3 +750,52 @@ html.has-bd #stage{opacity:.16;filter:saturate(.3)}
 /* chat and player buttons follow the look */
 .jc-launch{background:var(--cream)!important;color:#0A0806!important;box-shadow:0 16px 36px -14px rgba(0,0,0,.9)!important}
 html.has-bd:not([data-page=home]) .bd{--bd-scrim:linear-gradient(90deg,rgba(5,5,5,.92),rgba(5,5,5,.8) 55%,rgba(5,5,5,.72)),linear-gradient(0deg,rgba(5,5,5,.85),transparent 50%)}
+
+/* =====================================================================
+   v13 · Home opens on the JARIN building; Start strong section
+   ===================================================================== */
+.bd img[data-id=exterior],.bd img[data-id=exterior-blue]{object-position:62% 62%}
+html.has-bd[data-page=home] .bd{--bd-scrim:linear-gradient(90deg,rgba(5,5,5,.94) 0%,rgba(5,5,5,.78) 30%,rgba(5,5,5,.25) 58%,rgba(5,5,5,.15)),linear-gradient(0deg,rgba(5,5,5,.92),rgba(5,5,5,.2) 45%,transparent 70%),linear-gradient(180deg,rgba(5,5,5,.55),transparent 22%)}
+.hero .today{align-self:end}
+.start{padding-block:clamp(48px,6vw,88px)}
+.start-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:16px;align-items:start}
+.bmi{border-radius:22px;padding:20px;display:grid;gap:14px}
+.bmi h3{margin:0;font-size:20px}
+.bmi-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.bmi .unit{min-width:0}
+.bmi input{width:100%}
+.bmi label{display:grid;gap:6px;font-size:13px;color:#B9B0A7}
+.bmi .unit{display:flex;align-items:center;border:1px solid rgba(192,138,94,.3);border-radius:14px;background:rgba(5,5,5,.6);padding-right:12px}
+.bmi .unit:focus-within{border-color:var(--cu)}
+.bmi input{all:unset;flex:1;min-width:0;padding:12px 14px;font:600 20px var(--display);color:var(--cream)}
+.bmi .unit i{font-style:normal;color:#8F857C;font-size:14px}
+.bmi-scale{position:relative;height:8px;border-radius:999px;background:linear-gradient(90deg,#5B6B7A 0%,#5B6B7A 17%,#5E8B6A 17%,#5E8B6A 42%,#A88A55 42%,#A88A55 62%,#9A5A4E 62%);margin:6px 0 12px}
+.bmi-scale span{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:var(--cream);border:3px solid #050505;transform:translate(-50%,-50%);left:-20px;transition:left .6s cubic-bezier(.2,.8,.2,1);opacity:0}
+.bmi-out.has .bmi-scale span{opacity:1}
+.bmi-out p{margin:0;color:#D2CAC2;font-size:15px}
+.bmi-out .bmi-v{font:700 32px/1 var(--display);color:var(--cream);margin-right:6px}
+.bmi-out a{color:var(--cu-hi)}
+.bmi .fine{margin:0;font-size:12.5px;color:#8F857C}
+.programs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.prog{display:grid;gap:4px;padding:16px;border-radius:20px;text-decoration:none;color:var(--cream);transition:border-color .2s,transform .25s}
+.prog svg{width:22px;height:22px;stroke:var(--cu);fill:none;stroke-width:1.8}
+.prog b{font:700 17px var(--display);letter-spacing:-.01em}
+.prog span{font-size:13.5px;color:#B6ADA4}
+.prog:hover{transform:translateY(-2px)}
+.prog:focus-visible{outline:2px solid var(--cu);outline-offset:2px}
+.prog.pick{border-color:var(--cu);box-shadow:inset 0 0 0 1px var(--cu)}
+.prog-tag{display:none;position:absolute;top:12px;right:12px;font:600 11px var(--body);font-style:normal;color:#0A0806;background:var(--cream);padding:3px 8px;border-radius:999px}
+.prog.pick .prog-tag{display:block}
+.prog-cta{border:1px dashed rgba(192,138,94,.45);background:rgba(10,8,6,.5)}
+@media (max-width:880px){.start-grid{grid-template-columns:1fr}.programs{grid-template-columns:1fr 1fr}}
+@media (max-width:480px){.programs{grid-template-columns:1fr}}
+/* Home: keep the JARIN sign clear; the Today panel sits compact at the top right */
+@media (min-width:881px){
+  .hero{justify-content:flex-start;padding-top:calc(108px + env(safe-area-inset-top,0px))}
+  .hero-grid{grid-template-columns:minmax(0,1fr) minmax(280px,340px);align-items:start}
+  .hero-copy{padding-top:clamp(40px,12vh,140px)}
+  .hero .today{align-self:start;justify-self:end;width:100%;max-width:340px;padding:14px 14px 12px;gap:10px}
+  .hero .today dl{font-size:14px;gap:6px 12px}
+  .hero .today-links a{padding:8px 10px;font-size:13px}
+  .hero .facts{margin-top:clamp(28px,6vh,64px)}
+}
