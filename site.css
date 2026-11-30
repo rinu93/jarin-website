@@ -754,7 +754,7 @@ html.has-bd:not([data-page=home]) .bd{--bd-scrim:linear-gradient(90deg,rgba(5,5,
 /* =====================================================================
    v13 · Home opens on the JARIN building; Start strong section
    ===================================================================== */
-.bd img[data-id=exterior],.bd img[data-id=exterior-blue]{object-position:62% 62%}
+.bd img[data-id=exterior]:not([data-v="-p"]),.bd img[data-id=exterior-blue]{object-position:62% 62%}
 html.has-bd[data-page=home] .bd{--bd-scrim:linear-gradient(90deg,rgba(5,5,5,.94) 0%,rgba(5,5,5,.78) 30%,rgba(5,5,5,.25) 58%,rgba(5,5,5,.15)),linear-gradient(0deg,rgba(5,5,5,.92),rgba(5,5,5,.2) 45%,transparent 70%),linear-gradient(180deg,rgba(5,5,5,.55),transparent 22%)}
 .hero .today{align-self:end}
 .start{padding-block:clamp(48px,6vw,88px)}
@@ -798,4 +798,11 @@ html.has-bd[data-page=home] .bd{--bd-scrim:linear-gradient(90deg,rgba(5,5,5,.94)
   .hero .today dl{font-size:14px;gap:6px 12px}
   .hero .today-links a{padding:8px 10px;font-size:13px}
   .hero .facts{margin-top:clamp(28px,6vh,64px)}
+}
+/* phones held upright: the building and its sign show in the top part, text starts below it */
+@media (max-width:640px) and (orientation:portrait){
+  html.has-bd[data-page=home] .bd{--bd-scrim:linear-gradient(180deg,rgba(5,5,5,.45) 0%,rgba(5,5,5,.08) 14%,rgba(5,5,5,.05) 30%,rgba(5,5,5,.7) 44%,rgba(5,5,5,.94) 56%,rgba(5,5,5,.97) 100%)}
+  .bd img[data-id=exterior][data-v="-p"]{translate:0 -13%;scale:1.2}
+  .hero{padding-top:calc(min(44svh,400px) + env(safe-area-inset-top,0px))}
+  .hero h1{font-size:clamp(38px,11vw,52px)}
 }
