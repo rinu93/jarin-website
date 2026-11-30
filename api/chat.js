@@ -16,7 +16,6 @@ const MODEL = process.env.CHAT_MODEL || 'claude-opus-5-5';
 // Server-side refusal fallback is available on these models; others run without it.
 const SUPPORTS_FALLBACK = /^claude-(opus-5|sonnet-5-5|fable-5)/.test(MODEL);
 
-const APP_ORIGINS = ['capacitor://localhost', 'https://localhost', 'http://localhost'];
 const LIMITS = { messages: 30, charsPerMessage: 1500, totalChars: 14000, toolRounds: 4 };
 
 /* ---------------- knowledge ---------------- */
@@ -143,10 +142,6 @@ function cleanHistory(raw) {
 /* ---------------- the conversation loop ---------------- */
 export function createHandler({ client, fetchImpl = fetch } = {}) {
   return async function handler(req, res) {
-    // The JARIN mobile app (Capacitor) calls this from its own origin.
-    const origin = req.headers && req.headers.origin;
-    if (APP_ORIGINS.includes(origin)) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS'); res.setHeader('Access-Control-Allow-Headers', 'Content-Type'); }
-    if (req.method === 'OPTIONS') { res.status(204).end(); return; }
     if (req.method !== 'POST') { res.status(405).json({ error: 'Use POST' }); return; }
     if (!client) { res.status(503).json({ fallback: true, error: 'AI replies are not configured' }); return; }
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
