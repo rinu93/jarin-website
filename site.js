@@ -126,6 +126,31 @@ const studio = () => `<section class="studio" id="studio"><div class="wrap">
   <p class="ai-note">Photos are AI-created concept images of the JARIN studio. Come in for a tour of the real floor.</p>
 </div></section>`;
 
+/* ---------------- start strong: a quick BMI check and the programs, on Home ---------------- */
+// Suggestions are general guidance only; a coach plans the real programme on the trial day.
+const BMI_BANDS = [
+  [18.5, 'Under the healthy range', 'Strength training with a calorie-surplus diet plan helps you build healthy weight.', ['Strength Training', 'Body Transformation']],
+  [25, 'In the healthy range', 'Keep it there and get stronger: mix strength days with cardio.', ['Strength Training', 'Cardio Zone']],
+  [30, 'Above the healthy range', 'Circuits and cardio burn the most, with strength work to protect your muscle.', ['HIIT & Group Circuits', 'Cardio Zone']],
+  [Infinity, 'Well above the healthy range', 'Start steady: guided cardio and a coach-led plan, checked every few weeks.', ['Body Transformation', 'Cardio Zone']],
+];
+const startStrong = () => `<section class="start" id="start"><div class="wrap">
+  <div class="sec-top"><div>${plates}<h2>Start strong</h2></div><p class="lede">Find your starting point in ten seconds, then pick how you want to train.</p></div>
+  <div class="start-grid">
+    <form class="bmi glass" id="bmiForm" novalidate aria-labelledby="bmiTitle">
+      <h3 id="bmiTitle">Quick BMI check</h3>
+      <div class="bmi-in"><label>Height<span class="unit"><input id="bmi_h" type="number" inputmode="decimal" min="100" max="230" step="any" placeholder="170"><i>cm</i></span></label>
+        <label>Weight<span class="unit"><input id="bmi_w" type="number" inputmode="decimal" min="25" max="250" step="any" placeholder="72"><i>kg</i></span></label></div>
+      <div class="bmi-out" id="bmiOut" role="status" aria-live="polite"><div class="bmi-scale" aria-hidden="true"><i style="--l:0"></i><span id="bmiPin"></span></div><p class="meta">Enter your height and weight to see where you start.</p></div>
+      <p class="fine">BMI is a rough guide. On your trial day a coach takes a full body composition reading.</p>
+    </form>
+    <div class="programs">
+      ${SITE.services.map(sv => `<a class="prog glass" href="#training" data-prog="${esc(sv.title)}"><em class="prog-tag">Suggested for you</em>${icon(sv.icon)}<b>${esc(sv.title)}</b><span>${esc(sv.text.split('. ')[0].replace(/\.+$/, ''))}.</span></a>`).join('')}
+      <a class="prog prog-cta" href="#visit"><b>Not sure where to begin?</b><span>Book a trial day and a coach plans it with you.</span></a>
+    </div>
+  </div>
+</div></section>`;
+
 function marquee() {
   const set = ['Strength', 'HIIT', 'Cardio', 'Functional', 'Bodybuilding', 'Personal training'].map(w => `<span>${esc(w)}</span><i></i>`).join('');
   const alt = ['Push day', 'Pull day', 'Leg day', 'Core', 'Mobility', 'Morning grind', 'Evening pump'].map(w => `<span>${esc(w)}</span><i></i>`).join('');
@@ -274,7 +299,7 @@ const footer = () => `<footer><div class="wrap">
 showLoader();
 mountPlayer();
 document.getElementById('app').innerHTML = header() + '<main>'
-  + pg('home', hero() + marquee())
+  + pg('home', hero() + startStrong() + marquee())
   + pg('membership', plans() + benefits() + offers() + terms())
   + pg('train', training() + studio() + extras() + equipment() + digital())
   + pg('visit', trial() + visit())
@@ -343,6 +368,20 @@ document.addEventListener('click', e => {
 });
 const refreshOpen = () => { const st = openStatus(); const el = document.getElementById('openNow'); el.classList.toggle('on', st.open); el.querySelector('span').textContent = st.label; };
 setInterval(refreshOpen, 60000);
+
+/* ---------------- BMI check ---------------- */
+function bmiUpdate() {
+  const h = Number(document.getElementById('bmi_h').value), w = Number(document.getElementById('bmi_w').value); const out = document.getElementById('bmiOut');
+  document.querySelectorAll('.prog').forEach(x => x.classList.remove('pick'));
+  if (!(h >= 100 && h <= 230 && w >= 25 && w <= 250)) { out.querySelector('p').textContent = h || w ? 'Enter a height between 100 and 230 cm and a weight between 25 and 250 kg.' : 'Enter your height and weight to see where you start.'; out.classList.remove('has'); return; }
+  const b = w / ((h / 100) ** 2); const band = BMI_BANDS.find(x => b < x[0]);
+  const pos = Math.max(0, Math.min(100, (b - 14) / (40 - 14) * 100)); document.getElementById('bmiPin').style.left = pos + '%';
+  out.classList.add('has');
+  out.querySelector('p').innerHTML = `<b class="bmi-v">${b.toFixed(1)}</b> <span>${esc(band[1])}</span><br>${esc(band[2])} <a href="#visit">Book a trial day</a>`;
+  band[3].forEach(t => document.querySelector(`.prog[data-prog="${CSS.escape(t)}"]`)?.classList.add('pick'));
+}
+document.getElementById('bmiForm').addEventListener('input', bmiUpdate);
+document.getElementById('bmiForm').addEventListener('submit', e => { e.preventDefault(); bmiUpdate(); });
 
 /* ---------------- offers ---------------- */
 let offerKind = 'seasonal';
