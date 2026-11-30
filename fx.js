@@ -22,11 +22,11 @@ export function marquee() {
   io.observe(document.querySelector('.mq'));
 }
 
-/* Scroll-linked motion: hero lines slide apart, the rack lifts, steps line fills, equipment art drifts. */
+/* Scroll-linked motion: hero lines slide apart, the hero photo drifts, steps line fills, equipment art drifts. */
 export function scrollFx() {
   if (reduced) return;
   const lines = [...document.querySelectorAll('.hero h1 span')];
-  const rack = document.querySelector('.rack');
+  const photo = document.querySelector('.hero-photo img');
   const steps = document.querySelector('.steps');
   const arts = [...document.querySelectorAll('.eq-art svg')];
   let ticking = false;
@@ -35,7 +35,7 @@ export function scrollFx() {
     const vh = innerHeight; const y = scrollY;
     const p = Math.min(1, y / (vh * 0.9));
     lines.forEach((l, i) => { l.style.transform = `translate3d(${(i % 2 ? 1 : -1) * p * 90}px,0,0)`; l.style.opacity = String(1 - p * 0.55); });
-    if (rack) rack.style.transform = `translate3d(0,${-p * 40}px,0) scale(${1 + p * 0.06})`;
+    if (photo) photo.style.transform = `translate3d(0,${p * 70}px,0) scale(${1.06 + p * 0.05})`;
     if (steps) {
       const r = steps.getBoundingClientRect();
       const f = Math.min(1, Math.max(0, (vh * 0.7 - r.top) / r.height));
@@ -51,6 +51,12 @@ export function scrollFx() {
 /* Pointer micro-interactions: tilt cards toward the cursor, primary buttons lean in. */
 export function pointerFx() {
   if (reduced || !fine) return;
+  // Liquid glass: the specular highlight follows the pointer across glass surfaces.
+  document.querySelectorAll('.glass, .btn-line').forEach(g => {
+    if (g.dataset.fx) return; g.dataset.fx = '1';
+    g.addEventListener('pointermove', e => { const r = g.getBoundingClientRect(); g.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%'); g.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%'); });
+    g.addEventListener('pointerleave', () => { g.style.removeProperty('--mx'); g.style.removeProperty('--my'); });
+  });
   document.querySelectorAll('.eq, .plan').forEach(card => {
     if (card.dataset.fx) return; card.dataset.fx = '1';
     card.addEventListener('pointermove', e => {
