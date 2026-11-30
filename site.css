@@ -628,3 +628,43 @@ footer{padding-block:64px calc(40px + env(safe-area-inset-bottom,0px));border-to
 @keyframes jfs-vt-out{to{opacity:0;scale:.97;filter:blur(16px) brightness(.6)}}
 @keyframes jfs-vt-in{from{opacity:0;scale:1.03;filter:blur(16px)}}
 @media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}
+
+/* =====================================================================
+   v10 · design A: four pages, a floating glass dock, studio photos behind
+   ===================================================================== */
+.pg{display:none}
+.pg.on{display:block}
+body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+html.has-bd #stage{mix-blend-mode:screen;opacity:.5}
+/* header: two floating glass pills, no menu bar */
+.top-in,.top.solid .top-in,.top.compact .top-in{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;max-width:var(--wrap);justify-content:space-between}
+.top-in::before,.top-in::after{display:none}
+.logo.glass{padding:8px 18px 8px 12px;border-radius:999px}
+.logins.glass{padding:4px;border-radius:999px}
+.nav,.burger{display:none!important}
+/* the dock */
+.dock{position:fixed;z-index:70;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:2px;padding:6px;border-radius:999px;--glass-tint:rgba(20,15,12,.5)}
+.dock a{position:relative;z-index:1;display:flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;color:#E6D9CD;text-decoration:none;font:600 15px/1 var(--body);transition:color .35s;-webkit-tap-highlight-color:transparent}
+.dock a svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dock a:hover{color:var(--cream)}
+.dock a[aria-current=page]{color:var(--cu-ink)}
+.dock a:focus-visible{outline:2px solid var(--cu);outline-offset:2px}
+.dock-lens{position:absolute;z-index:0;left:0;top:6px;bottom:6px;width:0;border-radius:999px;background:linear-gradient(180deg,var(--cu-hi),var(--cu));box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 6px rgba(0,0,0,.15),0 8px 24px -8px color-mix(in srgb,var(--glow) 80%,transparent);transition:transform .6s cubic-bezier(.3,1.35,.4,1),width .6s cubic-bezier(.3,1.35,.4,1)}
+.np{bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+.jc-launch{bottom:calc(90px + env(safe-area-inset-bottom,0px))!important}
+.jc-panel{bottom:calc(156px + env(safe-area-inset-bottom,0px))!important;height:min(600px,calc(100vh - 230px))!important}
+/* hero over the photo backdrop */
+.hero::before{background:linear-gradient(180deg,rgba(11,9,8,.2),transparent 40%,rgba(11,9,8,.25))}
+.hero::after{display:none}
+.mq{background:rgba(11,9,8,.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+footer{background:rgba(11,9,8,.72);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+@media (max-width:640px){
+  .dock{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));transform:none;justify-content:space-between}
+  .dock a{flex:1 1 0;flex-direction:column;gap:4px;padding:8px 4px;font-size:11.5px}
+  .dock a svg{width:22px;height:22px}
+  .logo.glass{padding:6px 14px 6px 10px}
+}
+@media (prefers-reduced-motion: reduce){.dock-lens{transition:none}}
+.hero{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+.sec-top .lede,.lede{color:#DDD0C4}
+html.has-bd:not([data-page=home]) .bd{--bd-scrim:linear-gradient(90deg,rgba(11,9,8,.86),rgba(11,9,8,.62) 55%,rgba(11,9,8,.5)),linear-gradient(0deg,rgba(11,9,8,.75),transparent 50%)}

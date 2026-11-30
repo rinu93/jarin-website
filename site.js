@@ -7,6 +7,7 @@ import { supabase, configured } from './supabase.js';
 import { mountChat, openChat } from './chat.js';
 import { mountPlayer } from './player.js';
 import { marquee as marqueeFx, scrollFx, pointerFx } from './fx.js';
+import { createBackdrop } from './photos.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => (SITE.currency || '₹') + Number(n).toLocaleString('en-IN');
@@ -46,6 +47,7 @@ const I = {
   member: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16a3.3 3.3 0 0 1 6.4 0M14 10h4M14 13.5h3"/>',
   staff: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8.5 7V5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2M3 12.5h18"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  home: '<path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
   sq: '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.5h17M9.5 3.5v17"/>',
 };
 const icon = k => `<svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k] || I.strength}</svg>`;
@@ -68,28 +70,33 @@ const cultPlans = () => livePlans(C).filter(p => p.cult).map(p => p.name);
    Order: hero (facts) → plans → what you get → offers → trial → training → member app → extras
    → equipment → visit → good to know. Each fact appears once; later sections refer back to it. */
 const dashUrl = SITE.dashboardUrl || '#';
-const header = () => `<header class="top" id="top"><div class="wrap"><div class="top-in glass">
-  <a class="logo" href="#" aria-label="${esc(BRAND)} home">${MARK}<span class="wm"><b>JARIN</b><small>FITNESS STUDIO</small></span></a>
-  <nav class="nav" aria-label="Sections"><a href="#studio">Studio</a><a href="#plans">Plans</a><a href="#offers" id="navOffers" hidden>Offers</a><a href="#trial">Trial</a><a href="#training">Training</a><a href="#visit">Visit</a></nav>
-  <div class="logins" role="group" aria-label="Sign in">
+const header = () => `<header class="top" id="top"><div class="wrap top-in">
+  <a class="logo glass" href="#home" aria-label="${esc(BRAND)} home">${MARK}<span class="wm"><b>JARIN</b><small>FITNESS STUDIO</small></span></a>
+  <div class="logins glass" role="group" aria-label="Sign in">
     <a href="${esc(dashUrl)}" aria-label="Employee login">${icon('staff')}<span>Employee</span></a>
     <a class="member" href="/member" aria-label="Member login">${icon('member')}<span>Member</span></a>
   </div>
-  <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false">${icon('menu')}</button>
-</div></div></header>`;
+</div></header>`;
+
+/* ---------------- four pages, one glass dock ---------------- */
+// [page, label, icon, its own studio photo]
+const PAGES = [['home', 'Home', 'home', 'floor'], ['membership', 'Membership', 'member', 'strength'], ['train', 'Train', 'strength', 'functional'], ['visit', 'Visit', 'pin', 'reception']];
+const SECTION_PAGE = { plans: 'membership', benefits: 'membership', offers: 'membership', terms: 'membership', training: 'train', studio: 'train', extras: 'train', equipment: 'train', digital: 'train', trial: 'visit', facts: 'home' };
+const dock = () => `<nav class="dock glass" id="dock" aria-label="Pages"><span class="dock-lens" aria-hidden="true"></span>${PAGES.map(([id, label, ic]) => `<a href="#${id}" data-page="${id}">${icon(ic)}<span>${label}</span></a>`).join('')}</nav>`;
+const pg = (id, html) => `<div class="pg" data-page="${id}">${html}</div>`;
 
 const FACT_ICONS = ['sq', 'calendar', 'strength', 'coach'];
 const facts = () => `<div class="facts" id="facts">${C.facts.slice(0, 4).map((f, i) => `<div class="fact glass">${icon(FACT_ICONS[i] || 'check')}<div><b>${esc(f.value)}</b><span>${esc(f.label)}</span></div></div>`).join('')}</div>`;
 
 function hero() {
   const st = openStatus();
-  return `<section class="hero"><div class="hero-photo" aria-hidden="true"><img src="/photos/floor.webp" srcset="/photos/floor-sm.webp 800w, /photos/floor.webp 1600w" sizes="100vw" alt="" fetchpriority="high" decoding="async"></div><div class="wrap">
+  return `<section class="hero"><div class="wrap">
     <div class="hero-top">${C.fees.banner ? `<span class="banner" id="banner">${esc(C.fees.banner)}</span>` : '<span id="banner" hidden></span>'}<p class="open ${st.open ? 'on' : ''}" id="openNow"><i></i><span>${esc(st.label)}</span></p></div>
     <div class="hero-grid">
       <h1><span>Glow up.</span><span>Lift up.</span><span>Level up.</span></h1>
       <div>
         <p class="lede">${esc(SITE.intro)}</p>
-        <div class="cta"><a class="btn btn-cu" href="#trial">Book a trial day</a><a class="btn btn-line" href="#plans">See plans</a></div>
+        <div class="cta"><a class="btn btn-cu" href="#visit">Book a trial day</a><a class="btn btn-line" href="#membership">See plans</a></div>
       </div>
     </div>
     ${facts()}
@@ -259,7 +266,14 @@ const footer = () => `<footer><div class="wrap">
 /* ---------------- render ---------------- */
 showLoader();
 mountPlayer();
-document.getElementById('app').innerHTML = header() + '<main>' + hero() + marquee() + studio() + plans() + benefits() + offers() + trial() + training() + digital() + extras() + equipment() + visit() + terms() + '</main>' + footer();
+document.getElementById('app').innerHTML = header() + '<main>'
+  + pg('home', hero() + marquee())
+  + pg('membership', plans() + benefits() + offers() + terms())
+  + pg('train', training() + studio() + extras() + equipment() + digital())
+  + pg('visit', trial() + visit())
+  + '</main>' + footer() + dock();
+const backdrop = createBackdrop('website');
+backdrop.setConfig(C);
 mountChat();
 marqueeFx(); scrollFx(); pointerFx();
 
@@ -270,9 +284,47 @@ const onScroll = () => {
   if (Math.abs(y - lastY) > 6) { top.classList.toggle('compact', y > lastY && y > 240 && !top.classList.contains('open')); lastY = y; }
 };
 addEventListener('scroll', onScroll, { passive: true }); onScroll();
-const burger = document.getElementById('burger');
-burger.addEventListener('click', () => { const o = top.classList.toggle('open'); burger.setAttribute('aria-expanded', String(o)); });
-top.querySelectorAll('.nav a').forEach(a => a.addEventListener('click', () => { top.classList.remove('open'); burger.setAttribute('aria-expanded', 'false'); }));
+
+/* router: #home, #membership, #train, #visit, and older links such as #plans or #trial */
+let page = null;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ease = 'cubic-bezier(.16,1,.3,1)';
+function placeLens(animate = true) {
+  const a = document.querySelector(`#dock a[data-page="${page}"]`); const lens = document.querySelector('.dock-lens'); if (!a || !lens) return;
+  if (!animate) lens.style.transition = 'none';
+  lens.style.transform = `translateX(${a.offsetLeft}px)`; lens.style.width = a.offsetWidth + 'px';
+  if (!animate) requestAnimationFrame(() => { lens.style.transition = ''; });
+}
+function setPage(id, first) {
+  if (id === page) return false;
+  const prev = page; page = id;
+  const out = prev && document.querySelector(`.pg[data-page="${prev}"]`); const inn = document.querySelector(`.pg[data-page="${id}"]`);
+  document.querySelectorAll('#dock a').forEach(a => a.toggleAttribute('aria-current', a.dataset.page === id));
+  document.querySelectorAll('#dock a[aria-current]').forEach(a => a.setAttribute('aria-current', 'page'));
+  const label = PAGES.find(p => p[0] === id)[1];
+  document.title = id === 'home' ? `${BRAND}, Thuckalay · Air-conditioned digital gym` : `${label} · ${BRAND}`;
+  const swap = () => {
+    if (out) out.classList.remove('on');
+    inn.classList.add('on'); window.scrollTo({ top: 0, behavior: 'instant' });
+    if (!first && !reduceMotion) [...inn.children].slice(0, 3).forEach((el, k) => el.animate([{ opacity: 0, transform: 'translateY(34px)', filter: 'blur(12px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 850, delay: 80 + k * 110, easing: ease }));
+    pointerFx();
+  };
+  if (out && !reduceMotion) out.animate([{ opacity: 1, filter: 'blur(0)', transform: 'none' }, { opacity: 0, filter: 'blur(14px)', transform: 'scale(.98)' }], { duration: 320, easing: 'ease-in' }).onfinish = swap;
+  else swap();
+  document.documentElement.dataset.page = id;
+  backdrop.go(PAGES.find(p => p[0] === id)[3], { mode: first ? 'fade' : 'blur' });
+  placeLens(!first);
+  return true;
+}
+function route(first = false) {
+  const h = decodeURIComponent(location.hash.slice(1));
+  const id = PAGES.some(p => p[0] === h) ? h : (SECTION_PAGE[h] || 'home');
+  const changed = setPage(id, first);
+  if (SECTION_PAGE[h]) setTimeout(() => document.getElementById(h)?.scrollIntoView({ behavior: first ? 'auto' : 'smooth' }), changed && !first ? 420 : 30);
+}
+addEventListener('hashchange', () => route());
+addEventListener('resize', () => placeLens(false));
+route(true);
 document.addEventListener('click', e => {
   if (e.target.closest('[data-open-chat]')) { openChat(); return; }
   const plan = e.target.closest('[data-plan]');
@@ -314,7 +366,7 @@ function refreshContent() {
   swap('plans', plans()); swap('benefits', benefits()); swap('extras', extras()); swap('visit', visit()); swap('terms', terms());
   const lede = document.getElementById('trialLede'); if (lede) lede.textContent = `Send your details and a coach calls to fix your trial day. ${C.fees.trialPass ? `The one-day pass is ${rupees(C.fees.trialPass)}.` : 'Your trial day is free.'}`;
   const sel = document.getElementById('t_interest'); if (sel) { const cur = sel.value; const list = [...new Set(['Membership enquiry', ...livePlans(C).map(p => `${p.name} plan`), 'Personal trainer', ...SITE.services.map(s => s.title), ...C.services.map(s => s.title)])]; sel.innerHTML = list.map(x => `<option>${esc(x)}</option>`).join(''); if (list.includes(cur)) sel.value = cur; }
-  refreshOpen(); pointerFx();
+  refreshOpen(); pointerFx(); backdrop.setConfig(C);
 }
 async function loadLive() {
   if (!configured) return;
@@ -325,7 +377,7 @@ async function loadLive() {
   if (!c.error && c.data && c.data.length) { C = contentFromRows(c.data); applyToSite(SITE, C); refreshContent(); }
   if (!o.error && o.data) {
     OFFERS = o.data.slice().sort((x, y) => (x.sort ?? 0) - (y.sort ?? 0)); SITE.offers = OFFERS;
-    const has = OFFERS.length > 0; document.getElementById('offers').hidden = !has; document.getElementById('navOffers').hidden = !has;
+    const has = OFFERS.length > 0; document.getElementById('offers').hidden = !has;
     if (has) drawOffers();
   }
 }

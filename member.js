@@ -3,6 +3,8 @@ import { logoUrl, BRAND, MARK, TAGLINE } from './brand.js';
 import { invoiceData, invoiceHtml, INVOICE_CSS, printInvoice } from './invoice.js';
 import { supabase, configured } from './supabase.js';
 import { showLoader } from './loader.js';
+import { createBackdrop } from './photos.js';
+import { DEFAULT_CONTENT } from './content.js';
 import { isApp, WEB_ORIGIN } from './app.js';
 import { SITE, DAYS, openStatus, fmtTime } from './site-config.js';
 import { esc, parse, today, addDays, addMonths, diffDays, mKey, curMonth, shiftMonth, fmtDate, fmtShort, fmtMonth, lineChart } from './lib.js';
@@ -12,7 +14,54 @@ const $ = s => document.querySelector(s);
 const root = $('#root');
 let session = null, me = null, recovery = false, sessionUser = null;
 const D = { member: null, payments: [], visits: [], history: [], offers: [], mine: [], settings: { currency: '₹', gymName: BRAND } };
-const ui = { calMonth: curMonth() };
+const ui = { calMonth: curMonth(), view: 'card' };
+
+/* ================= design B: studio photos behind, one glass menu ================= */
+// [view, label, its own studio photo]
+const MP_VIEWS = [['card', 'My card', 'reception'], ['progress', 'Visits & progress', 'cardio'], ['offers', 'Offers', 'recovery'], ['payments', 'Payments', 'lockers'], ['details', 'Details & hours', 'floor']];
+const backdrop = createBackdrop('member', { scrim: 'linear-gradient(90deg,rgba(11,9,8,.88),rgba(11,9,8,.7)),linear-gradient(0deg,rgba(11,9,8,.6),transparent 50%)' });
+backdrop.setConfig(DEFAULT_CONTENT);
+if (configured) supabase.from('site_content').select('value').eq('key', 'photo_reel').maybeSingle().then(({ data }) => { if (data) backdrop.setConfig({ photo_reel: data.value }); }, () => {});
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ease = 'cubic-bezier(.16,1,.3,1)';
+const MENU_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 10h7M8.5 14h7"/></svg>';
+const lensMenu = () => `<button class="lens-btn glass" id="lensBtn" type="button" aria-expanded="false" aria-controls="lensMenu">${MENU_ICON}<span>${esc((MP_VIEWS.find(v => v[0] === ui.view) || MP_VIEWS[0])[1])}</span></button>
+  <nav class="lens" id="lensMenu" aria-label="Member portal"><img class="lens-peek" alt="" aria-hidden="true">
+    <div class="lens-list">${MP_VIEWS.map(([k, l, ph], i) => `<button type="button" data-view="${k}" data-photo="${ph}" style="--i:${i}" ${k === ui.view ? 'aria-current="page"' : ''}>${esc(l)}</button>`).join('')}</div>
+    <div class="lens-foot"><a class="btn sm" href="/">Website</a><button class="btn sm" type="button" data-act="signOut">Sign out</button><button class="btn sm" type="button" data-lens="close">Close menu</button></div></nav>`;
+function openLens(open) {
+  const m = document.getElementById('lensMenu'), b = document.getElementById('lensBtn'); if (!m) return;
+  m.classList.toggle('open', open); b.setAttribute('aria-expanded', String(open)); document.documentElement.classList.toggle('lens-open', open);
+  if (open) m.querySelector('[aria-current]')?.focus(); else b.focus({ preventScroll: true });
+}
+function peek(ph) { const img = document.querySelector('.lens-peek'); if (!img || !ph) return; img.src = `/photos/${ph}-sm.webp`; img.classList.add('on'); }
+function showView(k, x, y) {
+  const v = MP_VIEWS.find(z => z[0] === k); if (!v) return;
+  openLens(false);
+  if (k === ui.view) return;
+  const out = document.querySelector(`.mv[data-view="${ui.view}"]`), inn = document.querySelector(`.mv[data-view="${k}"]`); ui.view = k;
+  document.querySelectorAll('#lensMenu [data-view]').forEach(b => b.toggleAttribute('aria-current', b.dataset.view === k));
+  document.querySelectorAll('#lensMenu [aria-current]').forEach(b => b.setAttribute('aria-current', 'page'));
+  document.querySelector('#lensBtn span').textContent = v[1];
+  backdrop.go(v[2], { mode: 'circle', x, y });
+  const swap = () => {
+    if (out) out.hidden = true; inn.hidden = false; scrollTo({ top: 0, behavior: 'instant' });
+    if (!reduceMotion) [...inn.children].filter(el => el.nodeType === 1).slice(0, 4).forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(30px) scale(.98)', filter: 'blur(10px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 800, delay: 120 + i * 100, easing: ease }));
+  };
+  if (out && !reduceMotion) out.animate([{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(12px)', transform: 'scale(.98)' }], { duration: 300, easing: 'ease-in' }).onfinish = swap; else swap();
+}
+let lensWired = false;
+function mountLens() {
+  if (lensWired) return; lensWired = true;
+  root.addEventListener('click', e => {
+    if (e.target.closest('#lensBtn')) { openLens(!document.getElementById('lensMenu').classList.contains('open')); return; }
+    if (e.target.closest('[data-lens="close"]')) { openLens(false); return; }
+    const b = e.target.closest('#lensMenu [data-view]'); if (b) { const r = b.getBoundingClientRect(); showView(b.dataset.view, e.clientX || r.left + 40, e.clientY || r.top + r.height / 2); }
+  });
+  root.addEventListener('pointerover', e => { const b = e.target.closest('#lensMenu [data-view]'); if (b) peek(b.dataset.photo); });
+  root.addEventListener('focusin', e => { const b = e.target.closest('#lensMenu [data-view]'); if (b) peek(b.dataset.photo); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('lensMenu')?.classList.contains('open')) openLens(false); });
+}
 const money = n => (D.settings.currency || '₹') + Math.round(Number(n || 0)).toLocaleString('en-IN');
 
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 3200); }
@@ -127,12 +176,8 @@ function renderDashboard() {
   const os = openStatus(); const todayName = DAYS[(new Date().getDay() + 6) % 7];
   const lastVisit = D.visits.map(v => v.visit_date).sort().pop();
 
-  root.innerHTML = `<div class="mp">
-  <header class="mp-top"><div class="mp-in">
-    <a class="brand" href="/" style="text-decoration:none;color:inherit" aria-label="${esc(BRAND)} website">${MARK}<div class="wordmark"><b>JARIN</b><small>FITNESS STUDIO</small></div></a>
-    <div class="actions"><span class="meta mp-hi">Member portal</span><a class="btn sm" href="/">Website</a><button class="btn sm" data-act="signOut">Sign out</button></div>
-  </div></header>
-  <main class="mp-main">
+  const V = {
+    card: `
     ${session.user.user_metadata && session.user.user_metadata.invited_role && !session.user.user_metadata.password_set ? `<form id="setPwForm" class="panel" style="flex-direction:row;flex-wrap:wrap;align-items:end;gap:12px"><div style="flex:1;min-width:220px"><b>Set a password</b><div class="meta">You signed in with an email link. Set a password to sign in normally next time.</div></div><label class="meta" style="display:flex;flex-direction:column;gap:4px">New password<input class="field-inline" type="password" name="password" minlength="8" required autocomplete="new-password"></label><button class="btn primary" type="submit">Save password</button><div id="authMsg"></div></form>` : ''}
     <div class="head"><div><h1>Hi, ${esc(first)}</h1><div class="sub">${esc(TAGLINE)}${me.access_until ? ` · portal access until ${esc(fmtDate(me.access_until))}` : ''}</div></div></div>
 
@@ -156,29 +201,41 @@ function renderDashboard() {
       <div class="kpi"><span class="lbl">BMI</span><span class="val">${b ? b.v : '—'}</span><span class="note">${b ? `<span class="chip ${b.cls}">${b.label}</span>` : 'needs height and weight'}</span></div>
     </div>
 
-    ${D.mine.length ? `<section class="panel" style="border-color:var(--accent);background:linear-gradient(135deg,#2A1C14,var(--surface) 60%)"><div class="panel-head"><h2>🎁 Your personal renewal offer</h2><span class="meta">just for you</span></div><div class="mp-offers">${D.mine.map(o => `<article class="mp-offer"><h3>${esc(o.title)}</h3>${o.details ? `<p>${esc(o.details)}</p>` : ''}${o.valid_until ? `<small>Valid till ${esc(fmtDate(o.valid_until))}</small>` : ''}${o.created_by_name ? `<p style="margin-top:8px">From ${esc(o.created_by_name)}, ${esc(D.settings.gymName)}</p>` : ''}</article>`).join('')}</div>${wa ? `<div class="actions"><a class="btn primary" href="${wa.replace(encodeURIComponent("I'd like to renew my membership."), encodeURIComponent("I'd like to renew with my personal offer."))}" target="_blank" rel="noopener">Claim on WhatsApp</a></div>` : ''}</section>` : ''}
-
-    ${D.offers.length ? `<section class="panel"><div class="panel-head"><h2>Offers for you</h2><span class="meta">ask at the front desk to claim</span></div><div class="mp-offers">${D.offers.map(o => `<article class="mp-offer">${o.tag ? `<b>${esc(o.tag)}</b>` : ''}<h3>${esc(o.title)}</h3>${o.details ? `<p>${esc(o.details)}</p>` : ''}${o.valid_until ? `<small>Valid till ${esc(fmtDate(o.valid_until))}</small>` : ''}</article>`).join('')}</div></section>` : ''}
-
-    <div class="grid2">
+`,
+    progress: `    <div class="grid2">
       <section class="panel"><div class="panel-head"><h2>Visits · ${esc(fmtMonth(ui.calMonth))}</h2><div class="actions"><button class="btn sm" data-act="calPrev" aria-label="Previous month">‹</button><button class="btn sm" data-act="calNext" aria-label="Next month" ${ui.calMonth >= curMonth() ? 'disabled' : ''}>›</button></div></div>
         ${calendar(ui.calMonth, vset)}<div class="meta">${D.visits.filter(v => mKey(v.visit_date) === ui.calMonth).length} visits this month. Highlighted days are when you checked in.</div></section>
       <section class="panel"><div class="panel-head"><h2>Weight progress</h2><span class="meta">${wpts.length} record${wpts.length === 1 ? '' : 's'}</span></div>
         ${wpts.length > 1 ? lineChart(wpts) : '<div class="empty">Your coach records your weight at check-ups. Once there are two readings, your progress line appears here.</div>'}</section>
     </div>
 
-    <div class="grid2">
-      <section class="panel"><h2>My details</h2>
+`,
+    offers: `    ${D.mine.length ? `<section class="panel" style="border-color:var(--accent);background:linear-gradient(135deg,#2A1C14,var(--surface) 60%)"><div class="panel-head"><h2>🎁 Your personal renewal offer</h2><span class="meta">just for you</span></div><div class="mp-offers">${D.mine.map(o => `<article class="mp-offer"><h3>${esc(o.title)}</h3>${o.details ? `<p>${esc(o.details)}</p>` : ''}${o.valid_until ? `<small>Valid till ${esc(fmtDate(o.valid_until))}</small>` : ''}${o.created_by_name ? `<p style="margin-top:8px">From ${esc(o.created_by_name)}, ${esc(D.settings.gymName)}</p>` : ''}</article>`).join('')}</div>${wa ? `<div class="actions"><a class="btn primary" href="${wa.replace(encodeURIComponent("I'd like to renew my membership."), encodeURIComponent("I'd like to renew with my personal offer."))}" target="_blank" rel="noopener">Claim on WhatsApp</a></div>` : ''}</section>` : ''}
+
+    ${D.offers.length ? `<section class="panel"><div class="panel-head"><h2>Offers for you</h2><span class="meta">ask at the front desk to claim</span></div><div class="mp-offers">${D.offers.map(o => `<article class="mp-offer">${o.tag ? `<b>${esc(o.tag)}</b>` : ''}<h3>${esc(o.title)}</h3>${o.details ? `<p>${esc(o.details)}</p>` : ''}${o.valid_until ? `<small>Valid till ${esc(fmtDate(o.valid_until))}</small>` : ''}</article>`).join('')}</div></section>` : ''}
+
+${D.mine.length || D.offers.length ? '' : '<section class="panel"><h2>Offers</h2><div class="empty">No offers right now. New seasonal and renewal offers appear here as soon as the gym adds them.</div></section>'}`,
+    payments: `      <section class="panel"><h2>Payments</h2>
+        ${D.payments.length ? `<div class="tbl-wrap"><table><thead><tr><th>Date</th><th>For</th><th>Offer</th><th class="num">Amount</th><th>Invoice</th></tr></thead><tbody>${D.payments.map(p => `<tr><td>${esc(fmtDate(p.paid_on))}</td><td>${p.type === 'registration' ? 'Registration fee' : (p.type === 'new' ? 'Joining' : 'Renewal') + ' · ' + esc(p.plan || '')}</td><td>${esc(p.offer || '—')}</td><td class="num">${esc(money(p.amount))}</td><td>${p.invoice_no ? `<button class="btn sm" data-act="invoice" data-inv="${esc(p.invoice_no)}">${esc(p.invoice_no)}</button>` : '—'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No payments recorded.</div>'}</section>`,
+    details: `      <section class="panel"><h2>My details</h2>
         <dl class="dl">${[['Membership ID', `<span class="mid">${esc(m.member_code)}</span>`], ['Phone', esc(m.phone || '—')], ['Email', esc(m.email || '—')], ['Height', m.height_cm ? esc(m.height_cm) + ' cm' : '—'], ['Goal', esc(m.goal || '—')], ['Trainer', esc(m.trainer || '—')], ['Joining offer', esc(m.offer || '—')]].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
         <div class="meta">Something wrong? Ask the front desk to update it.</div></section>
-      <section class="panel"><h2>Payments</h2>
-        ${D.payments.length ? `<div class="tbl-wrap"><table><thead><tr><th>Date</th><th>For</th><th>Offer</th><th class="num">Amount</th><th>Invoice</th></tr></thead><tbody>${D.payments.map(p => `<tr><td>${esc(fmtDate(p.paid_on))}</td><td>${p.type === 'registration' ? 'Registration fee' : (p.type === 'new' ? 'Joining' : 'Renewal') + ' · ' + esc(p.plan || '')}</td><td>${esc(p.offer || '—')}</td><td class="num">${esc(money(p.amount))}</td><td>${p.invoice_no ? `<button class="btn sm" data-act="invoice" data-inv="${esc(p.invoice_no)}">${esc(p.invoice_no)}</button>` : '—'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No payments recorded.</div>'}</section>
-    </div>
-
     <section class="panel"><div class="panel-head"><h2>Studio hours</h2><span class="chip ${os.open ? 'good' : 'neutral'}">${esc(os.label)}</span></div>
       <div class="mp-hours">${DAYS.map(d => { const s = SITE.hours[d] || []; return `<div class="${d === todayName ? 'today' : ''}"><small>${d.slice(0, 3)}</small><b>${s.length ? s.map(([a, z]) => `${fmtTime(a)}–${fmtTime(z)}`).join(', ') : 'Closed'}</b></div>`; }).join('')}</div>
       <div class="meta">${esc(SITE.addressLines.join(', '))} · <span style="user-select:all">${esc(SITE.phone)}</span>${SITE.whatsapp ? ` · <a href="https://wa.me/${String(SITE.whatsapp).replace(/\D/g, '')}" target="_blank" rel="noopener">WhatsApp us</a>` : ''}</div></section>
-  </main></div>`;
+`,
+  };
+  root.innerHTML = `<div class="mp">
+  <header class="mp-top"><div class="mp-in">
+    <a class="brand" href="/" style="text-decoration:none;color:inherit" aria-label="${esc(BRAND)} website">${MARK}<div class="wordmark"><b>JARIN</b><small>FITNESS STUDIO</small></div></a>
+    <div class="actions"><span class="meta mp-hi">Member portal</span><a class="btn sm" href="/">Website</a><button class="btn sm" data-act="signOut">Sign out</button></div>
+  </div></header>
+  <main class="mp-main" id="mpMain">
+    ${MP_VIEWS.map(([k]) => `<div class="mv" data-view="${k}" ${k === ui.view ? '' : 'hidden'}>${V[k]}</div>`).join('')}
+  </main>
+  ${lensMenu()}
+</div>`;
+  mountLens();
 }
 
 /* ================= flow ================= */
