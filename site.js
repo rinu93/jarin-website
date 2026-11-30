@@ -88,16 +88,26 @@ const pg = (id, html) => `<div class="pg" data-page="${id}">${html}</div>`;
 const FACT_ICONS = ['sq', 'calendar', 'strength', 'coach'];
 const facts = () => `<div class="facts" id="facts">${C.facts.slice(0, 4).map((f, i) => `<div class="fact glass">${icon(FACT_ICONS[i] || 'check')}<div><b>${esc(f.value)}</b><span>${esc(f.label)}</span></div></div>`).join('')}</div>`;
 
+// "Today at JARIN": the few things a visitor needs first, kept beside the headline.
+function today() {
+  const st = openStatus(); const ps = livePlans(C); const low = ps.length ? Math.min(...ps.map(perMonth)) : 0; const f = C.fees;
+  return `<aside class="today glass" id="today" aria-label="Today at JARIN">
+    <p class="open ${st.open ? 'on' : ''}" id="openNow"><i></i><span>${esc(st.label)}</span></p>
+    <dl>${low ? `<dt>Membership</dt><dd>${esc(rupees(low))} a month</dd>` : ''}<dt>One-day trial pass</dt><dd>${f.trialPass ? esc(rupees(f.trialPass)) : 'Free'}</dd>${f.ptMonthly ? `<dt>Personal trainer</dt><dd>${esc(rupees(f.ptMonthly))} a month</dd>` : ''}</dl>
+    <div class="today-links"><a href="#membership">Plans &amp; offers<small>Membership page</small></a><a href="#visit">Find us<small>${esc(SITE.landmark || 'Main Road, Thuckalay')}</small></a></div>
+  </aside>`;
+}
+const embers = () => `<div class="embers" aria-hidden="true">${Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--x:${((i * 53) % 60) - 30}px;--d:${5 + (i % 5) * .9}s;--w:${(i % 9) * .5}s"></i>`).join('')}</div>`;
 function hero() {
-  const st = openStatus();
-  return `<section class="hero"><div class="wrap">
-    <div class="hero-top">${C.fees.banner ? `<span class="banner" id="banner">${esc(C.fees.banner)}</span>` : '<span id="banner" hidden></span>'}<p class="open ${st.open ? 'on' : ''}" id="openNow"><i></i><span>${esc(st.label)}</span></p></div>
+  return `<section class="hero">${embers()}<div class="wrap">
     <div class="hero-grid">
-      <h1><span>Glow up.</span><span>Lift up.</span><span>Level up.</span></h1>
-      <div>
+      <div class="hero-copy">
+        <div class="hero-top">${C.fees.banner ? `<span class="banner" id="banner">${esc(C.fees.banner)}</span>` : '<span id="banner" hidden></span>'}</div>
+        <h1><span>Glow up.</span><span>Lift up.</span><span>Level up.</span></h1>
         <p class="lede">${esc(SITE.intro)}</p>
         <div class="cta"><a class="btn btn-cu" href="#visit">Book a trial day</a><a class="btn btn-line" href="#membership">See plans</a></div>
       </div>
+      ${today()}
     </div>
     ${facts()}
   </div></section>`;
@@ -358,7 +368,7 @@ function drawOffers() {
 /* ---------------- live content and offers ---------------- */
 function refreshContent() {
   const swap = (id, html) => { const el = document.getElementById(id); if (el) el.outerHTML = html; };
-  swap('facts', facts());
+  swap('facts', facts()); swap('today', today());
   const b = document.getElementById('banner'); if (b) { b.hidden = !C.fees.banner; b.textContent = C.fees.banner || ''; }
   swap('plans', plans()); swap('benefits', benefits()); swap('extras', extras()); swap('visit', visit()); swap('terms', terms());
   const lede = document.getElementById('trialLede'); if (lede) lede.textContent = `Send your details and a coach calls to fix your trial day. ${C.fees.trialPass ? `The one-day pass is ${rupees(C.fees.trialPass)}.` : 'Your trial day is free.'}`;

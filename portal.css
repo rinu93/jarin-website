@@ -351,3 +351,30 @@ html.lens-open{overflow:hidden}
 @media (max-width:560px){.lens-btn{padding:13px 16px 13px 13px;font-size:14px}.lens-btn span{max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 @media (prefers-reduced-motion: reduce){.lens,.lens-list button,.lens-peek{transition:none}}
 .mv{display:flex;flex-direction:column;gap:18px}
+
+/* =====================================================================
+   Black Bronze, set in Outfit + Inter (matches the website)
+   ===================================================================== */
+:root{--bg:#050505;--surface:#0F0C0A;--surface-2:#17120E;--line:#2A2119;--fg:#F1EEEA;--muted:#ABA299;
+  --accent:#C08A5E;--accent-2:#8A5A38;--accent-ink:#0A0806;--accent-soft:#1E1610;
+  --display:"Outfit",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif}
+body{font-family:var(--body)}
+.auth{--accent:#C08A5E;--accent-ink:#0A0806;--bg:#050505;--surface:#0D0A08;--fg:#F1EEEA}
+body :is(h1,h2,h3,.head h1,.kpi .val,.mcard-name,.wordmark b){text-transform:none;letter-spacing:-.02em;font-family:var(--display)}
+.head h1{font-size:clamp(28px,3.4vw,40px);font-weight:700}
+h2{font-weight:700}
+.btn.primary{background:var(--fg);color:#0A0806;border-color:transparent}
+.btn.primary:hover{background:#fff}
+/* membership card: dark metal with a bronze edge instead of bright copper */
+.mcard{color:#F1EEEA;background:linear-gradient(125deg,#2A1F17 0%,#16110D 45%,#0B0908 100%);border:1px solid rgba(192,138,94,.45);box-shadow:0 30px 60px -30px #000,inset 0 1px 0 rgba(255,255,255,.08)}
+.mcard::before{border-color:rgba(192,138,94,.1)}
+.mcard::after{background:repeating-linear-gradient(115deg,rgba(255,255,255,.025) 0 2px,transparent 2px 9px)}
+.mcard .mark .m1{fill:#C08A5E}.mcard .mark .m2{fill:#8A5A38}
+.mcard .chip{background:rgba(241,238,234,.92);color:#0A0806}
+.mcard-id{color:#E3C3A5}
+.mcard small{color:#B6ADA4}
+.mcard-foot{color:#8F857C}
+.bd img{filter:saturate(.6) brightness(.82)}
+.lens-list button{font-family:var(--display);text-transform:none;font-weight:700;letter-spacing:-.02em;font-size:clamp(34px,5.4vw,72px)}
+.lens-list button[aria-current=page]{color:#C08A5E}
+.lens-btn svg{stroke:#C08A5E}

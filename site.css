@@ -670,3 +670,83 @@ footer{background:rgba(11,9,8,.72);-webkit-backdrop-filter:blur(18px);backdrop-f
 html.has-bd:not([data-page=home]) .bd{--bd-scrim:linear-gradient(90deg,rgba(11,9,8,.86),rgba(11,9,8,.62) 55%,rgba(11,9,8,.5)),linear-gradient(0deg,rgba(11,9,8,.75),transparent 50%)}
 .g-full{grid-column:1/-1}
 @media (max-width:880px){.g-full{grid-column:span 2}}
+
+/* =====================================================================
+   v12 · Black Bronze, set in Outfit + Inter
+   Dark and high-contrast: near-black ground, bone-white text, one muted
+   bronze accent. Headlines are smaller and set in sentence case.
+   ===================================================================== */
+:root{--ink:#050505;--char:#0F0C0A;--char-2:#17120E;--rule:#2A2119;--cream:#F1EEEA;--smoke:#ABA299;
+  --cu:#C08A5E;--cu-deep:#8A5A38;--cu-hi:#E3C3A5;--glow:#6B4426;--cu-ink:#0A0806;--brand:#C08A5E;--brand-deep:#8A5A38;
+  --display:"Outfit",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif;
+  --glass-tint:rgba(10,8,6,.74);--glass-rim:rgba(192,138,94,.22)}
+html{background:var(--ink)}
+body{font-family:var(--body);font-size:16px;line-height:1.6;color:var(--cream)}
+body :is(h1,h2,h3,h4,b,.price,.pprice,.pnum,.big,.tag,.mq-row span,.np-txt b,.shot figcaption b,.fact b,.wm b){text-transform:none}
+h1,h2,h3,h4{font-family:var(--display);letter-spacing:-.02em;font-weight:700}
+h2{font-size:clamp(30px,3.6vw,46px);line-height:1.05}
+h3{letter-spacing:-.01em}
+.lede,.sec-top .lede{color:#D2CAC2}
+/* hero: smaller headline, copy left, Today panel right */
+.hero h1{font-size:clamp(40px,5.6vw,84px);line-height:.98;font-weight:700;text-transform:none;text-shadow:none}
+.hero h1 span:nth-child(2){color:transparent;background:linear-gradient(100deg,var(--cu) 40%,var(--cu-hi) 50%,var(--cu) 60%);background-size:250% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;text-shadow:none}
+.hero-grid{grid-template-columns:minmax(0,1.35fr) minmax(0,.8fr);gap:clamp(20px,3vw,44px);align-items:end}
+.hero-copy{display:grid;gap:18px;align-content:end}
+.hero-top{margin:0}
+.hero .lede{margin:0;max-width:46ch;font-size:clamp(16px,1.3vw,18px)}
+.hero .cta{margin:0}
+.banner{background:rgba(22,17,13,.8);color:#D9B08C;border:1px solid #4A3527;font-weight:600}
+.today{border-radius:22px;padding:18px 18px 16px;display:grid;gap:12px;align-self:end}
+.today .open{margin:0;color:#CFC7BF}
+.today dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:8px 14px;font-size:15px}
+.today dt{color:#B9B0A7}.today dd{margin:0;font-weight:700;white-space:nowrap;color:var(--cream)}
+.today-links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.today-links a{padding:10px 12px;border-radius:14px;border:1px solid var(--glass-rim);font-size:14px;font-weight:600;color:var(--cream);text-decoration:none;transition:background .2s,border-color .2s}
+.today-links a:hover{background:rgba(192,138,94,.1);border-color:var(--cu)}
+.today-links a:focus-visible{outline:2px solid var(--cu);outline-offset:2px}
+.today-links small{display:block;font-weight:500;color:#B0A79E;font-size:12px}
+.facts{margin-top:34px}
+.fact b{font-family:var(--display);font-size:20px;font-weight:700;letter-spacing:-.01em}
+.fact span{color:#B6ADA4}
+@media (max-width:880px){.hero-grid{grid-template-columns:1fr}.today{align-self:start}}
+/* buttons: bone white for the main action, dark bronze-edged for the rest */
+.btn-cu{background:var(--cream);color:#0A0806;box-shadow:0 10px 30px -14px rgba(0,0,0,.9)}
+.btn-cu:hover{background:#FFFFFF}
+.btn-line{background:rgba(14,11,9,.7);border-color:rgba(192,138,94,.35);color:var(--cream)}
+.btn-line:hover{border-color:var(--cu);color:var(--cream)}
+.btn-cu::after{background:linear-gradient(105deg,transparent 35%,rgba(192,138,94,.35) 50%,transparent 65%)}
+/* glass and cards, darker */
+.glass{background:linear-gradient(180deg,rgba(255,240,228,.06),rgba(255,240,228,.01)),var(--glass-tint)}
+.glass::after{background:linear-gradient(135deg,rgba(255,255,255,.28),rgba(255,255,255,.04) 32%,transparent 60%,color-mix(in srgb,var(--cu) 55%,transparent))}
+.plan,.offer,.ex,.form,.box,.eq,.pstep{background:rgba(14,11,9,.86);border-color:rgba(192,138,94,.14)}
+.plan.pop{background:linear-gradient(180deg,rgba(192,138,94,.14),rgba(14,11,9,.9) 55%);border-color:var(--cu)}
+.plan .tag,.tag{background:var(--cream);color:#0A0806}
+.price,.pprice{font-family:var(--display);font-weight:700;letter-spacing:-.02em}
+/* dock: bone-white lens on dark glass */
+.dock{--glass-tint:rgba(8,6,5,.78)}
+.dock a[aria-current=page]{color:#0A0806}
+.dock-lens{background:linear-gradient(180deg,#FFFFFF,#E4DED7);box-shadow:inset 0 1px 0 #fff,0 8px 22px -10px rgba(0,0,0,.9)}
+/* marquee: quieter outline type */
+.mq-row span{font:700 clamp(30px,4.6vw,64px)/1 var(--display);letter-spacing:-.01em}
+.mq{background:rgba(5,5,5,.6)}
+/* photos: darker, less colour, so white text always reads */
+.bd img{filter:saturate(.6) brightness(.82)}
+html.has-bd:is([data-page=home]) .bd{--bd-scrim:linear-gradient(90deg,rgba(5,5,5,.96) 0%,rgba(5,5,5,.86) 40%,rgba(5,5,5,.42) 72%,rgba(5,5,5,.28)),linear-gradient(0deg,rgba(5,5,5,.9),transparent 42%)}
+html.has-bd #stage{opacity:.16;filter:saturate(.3)}
+.hero::before{background:none}
+/* embers drifting up behind the hero */
+.embers{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.embers i{position:absolute;bottom:-6px;width:2px;height:2px;border-radius:50%;background:var(--cu);opacity:0}
+.hero>.wrap{position:relative;z-index:1}
+@media (prefers-reduced-motion:no-preference){
+  .embers i{animation:bb-ember var(--d) ease-out var(--w) infinite}
+  html:not(.jl-on) .hero h1 span:nth-child(2){animation:jfs-line 1.1s cubic-bezier(.16,1,.3,1) .4s both,bb-sheen 4.5s linear 1.8s infinite}
+  html.jl-on .today{opacity:0}
+  html:not(.jl-on) .today{animation:bb-card 1s cubic-bezier(.16,1,.3,1) 1s both}
+}
+@keyframes bb-ember{0%{opacity:0;transform:none}15%{opacity:.55}100%{opacity:0;transform:translate(var(--x),-55vh)}}
+@keyframes bb-sheen{from{background-position:100% 0}to{background-position:-150% 0}}
+@keyframes bb-card{from{opacity:0;transform:translateX(30px);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+/* chat and player buttons follow the look */
+.jc-launch{background:var(--cream)!important;color:#0A0806!important;box-shadow:0 16px 36px -14px rgba(0,0,0,.9)!important}
+html.has-bd:not([data-page=home]) .bd{--bd-scrim:linear-gradient(90deg,rgba(5,5,5,.92),rgba(5,5,5,.8) 55%,rgba(5,5,5,.72)),linear-gradient(0deg,rgba(5,5,5,.85),transparent 50%)}
