@@ -8,6 +8,8 @@ import { mountChat, openChat } from './chat.js';
 import { mountPlayer } from './player.js';
 import { marquee as marqueeFx, scrollFx, pointerFx } from './fx.js';
 import { createBackdrop } from './photos.js';
+import { floorSection, mountFloor } from './floorplan.js';
+import { careersSection, mountCareers, loadJobs, jobsSummary } from './careers.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => (SITE.currency || '₹') + Number(n).toLocaleString('en-IN');
@@ -15,49 +17,49 @@ const plates = '<span class="plates" aria-hidden="true"><i></i><i></i><i></i></s
 
 /* ---------------- icons (24×24 line) ---------------- */
 const I = {
-  strength: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
-  cardio: '<path d="M12 20s-7.5-4.6-9.2-9.2A5 5 0 0 1 12 6.6a5 5 0 0 1 9.2 4.2C19.5 15.4 12 20 12 20z"/><path d="M6.5 12h2.8l1.6-2.6 2.2 5.2 1.6-2.6h2.8"/>',
-  hiit: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 2.5v3.5M9.5 2.5h5"/><path d="M13 9l-2.8 4.6h3.6L11 18"/>',
-  pt: '<circle cx="12" cy="7" r="3.5"/><path d="M4.5 21v-1.5A5.5 5.5 0 0 1 10 14h4a5.5 5.5 0 0 1 5.5 5.5V21"/><path d="M15.5 3.5l1.6 1.6 3.2-3.2"/>',
-  nutrition: '<path d="M12 7.5c-1.2-1.8-4.3-2.6-6.2-.8-3.1 3-1 10.3 2.2 12.4 1.5 1 2.6.6 4 0 1.4.6 2.5 1 4 0 3.2-2.1 5.3-9.4 2.2-12.4-1.9-1.8-5-1-6.2.8z"/><path d="M12 7.5c0-2.2 1.2-4.2 3.5-5"/>',
-  functional: '<path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/><path d="M6 15.5a6 6 0 0 1 12 0c0 2.2-1 3.5-1 3.5H7s-1-1.3-1-3.5z"/>',
-  transformation: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
-  ladies: '<circle cx="12" cy="8.5" r="5"/><path d="M12 13.5V21M9 18h6"/>',
-  yoga: '<circle cx="12" cy="4.5" r="2"/><path d="M12 8v5M4.5 10.5l7.5 2.5 7.5-2.5M7.5 21l4.5-8 4.5 8"/>',
-  boxing: '<path d="M7 9a5 5 0 0 1 10 0v4.5a5 5 0 0 1-5 5H9a2 2 0 0 1-2-2z"/><path d="M7 13H6a2 2 0 0 1 0-4h1M9 18.5V21h7v-2.5"/>',
-  app: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/><rect x="9" y="6" width="6" height="4" rx="1"/>',
-  qr: '<rect x="3.5" y="3.5" width="6" height="6" rx="1"/><rect x="14.5" y="3.5" width="6" height="6" rx="1"/><rect x="3.5" y="14.5" width="6" height="6" rx="1"/><path d="M14.5 14.5h2.5v2.5M20.5 14.5v.5M14.5 20.5h6v-3"/>',
-  chart: '<path d="M4 20V4M4 20h16"/><path d="M7.5 15l3.5-4 3 2.5 4.5-6"/>',
-  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
-  gift: '<rect x="3.5" y="9" width="17" height="11.5" rx="1.5"/><path d="M3.5 13h17M12 9v11.5M12 9c-1.5-3.5-6-4-6-1.5S10 9 12 9zm0 0c1.5-3.5 6-4 6-1.5S14 9 12 9z"/>',
-  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8.5 14.5l2.3 2.3 4.7-4.6"/>',
-  snow: '<path d="M12 2.5v19M4 7l16 10M20 7L4 17"/><path d="M9.5 4.5L12 6l2.5-1.5M9.5 19.5L12 18l2.5 1.5"/>',
-  locker: '<rect x="4.5" y="2.5" width="15" height="19" rx="1.5"/><path d="M12 2.5v19M8 8v2M16 8v2"/>',
-  water: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
-  music: '<path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
-  shield: '<path d="M12 2.5l7.5 3v6c0 5-3.3 8.5-7.5 10-4.2-1.5-7.5-5-7.5-10v-6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
-  coach: '<circle cx="12" cy="6.5" r="3.5"/><path d="M5 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2"/>',
-  car: '<path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3zM7 19v2M17 19v2"/>',
-  phone: '<path d="M5 3h3l2 5-2.5 1.5a11 11 0 0 0 5 5L14 12l5 2v3a2 2 0 0 1-2 2A15 15 0 0 1 3 5a2 2 0 0 1 2-2z"/>',
-  chat: '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/>',
-  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
-  insta: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/>',
-  pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  // Duotone line icons: a rounded 1.7px outline, with one part filled in soft copper (class "d").
+  strength: '<path d="M8.5 12h7"/><rect class="d" x="4.5" y="5.5" width="4" height="13" rx="1.6"/><rect class="d" x="15.5" y="5.5" width="4" height="13" rx="1.6"/><path d="M2.5 9.5v5M21.5 9.5v5"/>',
+  cardio: '<path class="d" d="M12 20s-7.5-4.6-9.2-9.2A5 5 0 0 1 12 6.6a5 5 0 0 1 9.2 4.2C19.5 15.4 12 20 12 20z"/><path d="M6.5 12.5h2.6l1.5-2.5 2.4 5 1.5-2.5h3"/>',
+  hiit: '<circle class="d" cx="12" cy="13.5" r="7.5"/><path d="M10 2.5h4M12 2.5V6M18.4 6.6l1.6-1.6"/><path d="M13 9.5l-2.5 4h3L11 17.5"/>',
+  pt: '<circle class="d" cx="10" cy="7" r="3.5"/><path d="M3.5 20.5v-1A5.5 5.5 0 0 1 9 14h2.5"/><path d="M14.5 17.5l2.2 2.2 4.3-4.4"/>',
+  nutrition: '<path class="d" d="M12 7.5c-1.2-1.8-4.3-2.6-6.2-.8-3.1 3-1 10.3 2.2 12.4 1.5 1 2.6.6 4 0 1.4.6 2.5 1 4 0 3.2-2.1 5.3-9.4 2.2-12.4-1.9-1.8-5-1-6.2.8z"/><path d="M12 7.5c0-2.2 1.2-4.2 3.5-5"/>',
+  diet: '<circle class="d" cx="14" cy="12" r="7"/><circle cx="14" cy="12" r="3.2"/><path d="M3.5 3.5v5a2 2 0 0 0 4 0v-5M5.5 3.5v17"/>',
+  physio: '<rect class="d" x="9" y="2.5" width="6" height="4" rx="1.6"/><rect x="8.5" y="8.5" width="7" height="4" rx="1.6"/><rect class="d" x="9" y="14.5" width="6" height="4" rx="1.6"/><path d="M12 6.5v2M12 12.5v2M12 18.5v3M4.5 10.5h2.5M17 10.5h2.5"/>',
+  bmi: '<path class="d" d="M3 17a9 9 0 0 1 18 0z"/><path d="M3 17h18M12 17l3.8-5.2"/><path d="M6.2 11.2l1.1 1M12 8v1.5M17.8 11.2l-1.1 1"/>',
+  functional: '<path d="M8.5 10V8.5a3.5 3.5 0 0 1 7 0V10"/><path class="d" d="M6 15a6 6 0 0 1 12 0c0 2.4-1.1 4-1.1 4H7.1S6 17.4 6 15z"/>',
+  transformation: '<path class="d" d="M3.5 20.5h17v-3l-5-5-4 4-5-5-3 3z" stroke="none"/><path d="M3.5 14.5l5-5 4 4 7.5-7.5"/><path d="M15 6h5v5"/>',
+  ladies: '<circle class="d" cx="12" cy="8.5" r="5"/><path d="M12 13.5V21M9 18h6"/>',
+  yoga: '<circle class="d" cx="12" cy="4.5" r="2"/><path d="M12 8v5M4.5 10.5l7.5 2.5 7.5-2.5M7.5 21l4.5-8 4.5 8"/>',
+  boxing: '<path class="d" d="M7 9a5 5 0 0 1 10 0v4.5a5 5 0 0 1-5 5H9a2 2 0 0 1-2-2z"/><path d="M7 13H6a2 2 0 0 1 0-4h1M9 18.5V21h7v-2.5"/>',
+  app: '<rect class="d" x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M10.5 18.5h3"/>',
+  qr: '<rect class="d" x="3.5" y="3.5" width="6.5" height="6.5" rx="1.6"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.6"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.6"/><path d="M14 14h3v3M20.5 14v.5M14 20.5h6.5v-3"/>',
+  chart: '<path class="d" d="M4 20l4-6 3.5 3 4.5-7 4 4v6z" stroke="none"/><path d="M4 20h16M4 4v16"/><path d="M4 20l4-6 3.5 3 4.5-7 4 4"/>',
+  bell: '<path class="d" d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  gift: '<rect class="d" x="3.5" y="9" width="17" height="11.5" rx="2"/><path d="M3.5 13h17M12 9v11.5M12 9c-1.5-3.5-6-4-6-1.5S10 9 12 9zm0 0c1.5-3.5 6-4 6-1.5S14 9 12 9z"/>',
+  calendar: '<rect class="d" x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8.5 14.5l2.3 2.3 4.7-4.6"/>',
+  clock: '<circle class="d" cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  snow: '<path d="M12 2.5v19M4 7l16 10M20 7L4 17"/><circle class="d" cx="12" cy="12" r="2.5"/>',
+  locker: '<rect class="d" x="4.5" y="2.5" width="15" height="19" rx="2"/><path d="M12 2.5v19M8.5 8v2M15.5 8v2"/>',
+  water: '<path class="d" d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+  music: '<path d="M9 18V5.5l11-2V16"/><circle class="d" cx="6.5" cy="18" r="2.5"/><circle class="d" cx="17.5" cy="16" r="2.5"/>',
+  shield: '<path class="d" d="M12 2.5l7.5 3v6c0 5-3.3 8.5-7.5 10-4.2-1.5-7.5-5-7.5-10v-6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+  coach: '<circle class="d" cx="12" cy="6.5" r="3.5"/><path d="M5 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2"/><path d="M12 13l1.2 2.5L12 18l-1.2-2.5z"/>',
+  car: '<path class="d" d="M5 16v-5l2-5h10l2 5v5z"/><path d="M3 16h18v3H3zM7 19v2M17 19v2M5 11h14"/>',
+  phone: '<path class="d" d="M5 3h3l2 5-2.5 1.5a11 11 0 0 0 5 5L14 12l5 2v3a2 2 0 0 1-2 2A15 15 0 0 1 3 5a2 2 0 0 1 2-2z"/>',
+  chat: '<path class="d" d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/>',
+  mail: '<rect class="d" x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/>',
+  insta: '<rect class="d" x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01"/>',
+  pin: '<path class="d" d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-  member: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16a3.3 3.3 0 0 1 6.4 0M14 10h4M14 13.5h3"/>',
-  staff: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8.5 7V5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2M3 12.5h18"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  member: '<rect class="d" x="2.5" y="5" width="19" height="14" rx="3"/><circle cx="8.5" cy="11" r="2.2"/><path d="M5.5 16a3.2 3.2 0 0 1 6 0M14 10h4.5M14 13.5h3"/>',
+  staff: '<rect class="d" x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8.5 7V5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2M3 12.5h18M12 11.5v2"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
-  home: '<path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
-  sq: '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.5h17M9.5 3.5v17"/>',
+  home: '<path class="d" d="M4 11 12 4.5 20 11v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19.5z"/>',
+  sq: '<rect class="d" x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M3.5 9.5h17M9.5 3.5v17"/>',
 };
 const icon = k => `<svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k] || I.strength}</svg>`;
 
-const EQ_ART = {
-  treadmill: `<svg viewBox="0 0 200 150"><path class="soft" d="M14 136h172"/><path d="M26 118 L172 100 L176 111 L30 129 Z"/><circle cx="34" cy="124" r="5"/><circle cx="168" cy="106" r="5"/><path class="soft" d="M50 117l100-12M60 120l90-11"/><path d="M152 102 L138 42"/><path d="M146 66 L110 72"/><rect x="118" y="24" width="48" height="20" rx="4" transform="rotate(-12 142 34)"/></svg>`,
-  rack: `<svg viewBox="0 0 200 150"><path class="soft" d="M10 138h180"/><path d="M48 138V16M152 138V16M40 16h120M48 60h-8M152 60h8"/><path d="M14 58h172" stroke-width="4"/><rect x="18" y="38" width="12" height="40" rx="3" class="fillcu"/><rect x="30" y="44" width="8" height="28" rx="2" class="fillcu"/><rect x="170" y="38" width="12" height="40" rx="3" class="fillcu"/><rect x="162" y="44" width="8" height="28" rx="2" class="fillcu"/><path d="M70 112h60M78 112v26M122 112v26"/></svg>`,
-  dumbbells: `<svg viewBox="0 0 200 150"><path class="soft" d="M10 140h180"/><path d="M20 76h160M14 116h172M30 76l-12 64M170 76l12 64"/>${[30, 66, 102, 138].map((x, i) => { const h = 12 + i * 3; return `<path d="M${x} ${70 - h / 2}h24"/><rect x="${x - 2}" y="${70 - h}" width="7" height="${h}" rx="2" class="fillcu"/><rect x="${x + 19}" y="${70 - h}" width="7" height="${h}" rx="2" class="fillcu"/>`; }).join('')}${[24, 64, 104, 144].map((x, i) => { const h = 16 + i * 3; return `<path d="M${x} ${110 - h / 2}h30"/><rect x="${x - 2}" y="${110 - h}" width="9" height="${h}" rx="2" class="fillcu"/><rect x="${x + 23}" y="${110 - h}" width="9" height="${h}" rx="2" class="fillcu"/>`; }).join('')}</svg>`,
-  kettlebell: `<svg viewBox="0 0 200 150"><path class="soft" d="M10 138h180"/><path d="M60 78V60a24 24 0 0 1 48 0v18" stroke-width="6"/><path d="M48 104a36 36 0 1 1 72 0c0 16-6 28-9 34H57c-3-6-9-18-9-34z" class="fillcu"/><path d="M134 104V94a14 14 0 0 1 28 0v10" stroke-width="4"/><path d="M128 120a20 20 0 1 1 40 0c0 8-3 14-5 18h-30c-2-4-5-10-5-18z" class="fillcu" opacity=".75"/></svg>`,
-};
 
 
 /* ---------------- content (live from the dashboard, defaults until it loads) ---------------- */
@@ -81,7 +83,7 @@ const header = () => `<header class="top" id="top"><div class="wrap top-in">
 /* ---------------- four pages, one glass dock ---------------- */
 // [page, label, icon, its own studio photo]
 const PAGES = [['home', 'Home', 'home', 'floor'], ['membership', 'Membership', 'member', 'strength'], ['train', 'Train', 'strength', 'functional'], ['visit', 'Visit', 'pin', 'reception']];
-const SECTION_PAGE = { plans: 'membership', benefits: 'membership', offers: 'membership', terms: 'membership', training: 'train', studio: 'train', extras: 'train', equipment: 'train', digital: 'train', trial: 'visit', facts: 'home' };
+const SECTION_PAGE = { careers: 'visit', health: 'home', start: 'home', plans: 'membership', benefits: 'membership', offers: 'membership', terms: 'membership', training: 'train', studio: 'train', extras: 'train', equipment: 'train', digital: 'train', trial: 'visit', facts: 'home' };
 const dock = () => `<nav class="dock glass" id="dock" aria-label="Pages"><span class="dock-lens" aria-hidden="true"></span>${PAGES.map(([id, label, ic]) => `<a href="#${id}" data-page="${id}">${icon(ic)}<span>${label}</span></a>`).join('')}</nav>`;
 const pg = (id, html) => `<div class="pg" data-page="${id}">${html}</div>`;
 
@@ -98,11 +100,12 @@ function today() {
   </aside>`;
 }
 const embers = () => `<div class="embers" aria-hidden="true">${Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--x:${((i * 53) % 60) - 30}px;--d:${5 + (i % 5) * .9}s;--w:${(i % 9) * .5}s"></i>`).join('')}</div>`;
+const hireChip = () => { const j = jobsSummary(); return `<a class="hire-chip" id="hireChip" href="#careers" ${j.roles ? '' : 'hidden'}>${icon('staff')}We’re hiring · ${j.openings} ${j.openings === 1 ? 'opening' : 'openings'}</a>`; };
 function hero() {
   return `<section class="hero">${embers()}<div class="wrap">
     <div class="hero-grid">
       <div class="hero-copy">
-        <div class="hero-top">${C.fees.banner ? `<span class="banner" id="banner">${esc(C.fees.banner)}</span>` : '<span id="banner" hidden></span>'}</div>
+        <div class="hero-top">${C.fees.banner ? `<span class="banner" id="banner">${esc(C.fees.banner)}</span>` : '<span id="banner" hidden></span>'}${hireChip()}</div>
         <h1><span>Glow up.</span><span>Lift up.</span><span>Level up.</span></h1>
         <p class="lede">${esc(SITE.intro)}</p>
         <div class="cta"><a class="btn btn-cu" href="#visit">Book a trial day</a><a class="btn btn-line" href="#membership">See plans</a></div>
@@ -113,41 +116,51 @@ function hero() {
   </div></section>`;
 }
 
-/* ---------------- inside the studio: AI concept photography ---------------- */
-const SHOTS = [
-  ['functional', 'Functional zone', 'Turf, sled, kettlebells and ropes', 'g-big', 'Functional training area with turf, a sled, kettlebells and battle ropes'],
-  ['cardio', 'Cardio', 'Treadmills and bikes, fully air-conditioned', '', 'Row of treadmills and bikes facing a warm-lit glass wall'],
-  ['mobility', 'Mobility corner', 'Mats, rollers and bands', '', 'Stretching corner with mats, foam rollers and resistance bands'],
-  ['physio', 'Physio room', 'Assessment and recovery care', 'g-full', 'Physiotherapy room with a treatment table'],
-];
-const studio = () => `<section class="studio" id="studio"><div class="wrap">
-  <div class="sec-top"><div>${plates}<h2>Inside JARIN</h2></div><p class="lede">One air-conditioned floor for strength, cardio and coaching, lit in our own copper glow.</p></div>
-  <div class="gallery">${SHOTS.map(([id, t, s, cls, alt], i) => `<figure class="shot ${cls}"><img src="/photos/${id}-sm.webp" srcset="/photos/${id}-sm.webp 800w, /photos/${id}.webp 1600w" sizes="${cls === 'g-big' || cls === 'g-wide' || cls === 'g-full' ? '(max-width:880px) 100vw, 66vw' : '(max-width:880px) 100vw, 33vw'}" alt="${esc(alt)}" loading="lazy" decoding="async"><figcaption class="glass"><b>${esc(t)}</b><span>${esc(s)}</span></figcaption></figure>`).join('')}</div>
-  <p class="ai-note">Photos are AI-created concept images of the JARIN studio. Come in for a tour of the real floor.</p>
-</div></section>`;
 
-/* ---------------- start strong: a quick BMI check and the programs, on Home ---------------- */
+/* ---------------- health check: BMI, diet and physio consultations, on Home ---------------- */
 // Suggestions are general guidance only; a coach plans the real programme on the trial day.
+// [upper BMI, label, advice, programmes to try, consultations to suggest]
 const BMI_BANDS = [
-  [18.5, 'Under the healthy range', 'Strength training with a calorie-surplus diet plan helps you build healthy weight.', ['Strength Training', 'Body Transformation']],
-  [25, 'In the healthy range', 'Keep it there and get stronger: mix strength days with cardio.', ['Strength Training', 'Cardio Zone']],
-  [30, 'Above the healthy range', 'Circuits and cardio burn the most, with strength work to protect your muscle.', ['HIIT & Group Circuits', 'Cardio Zone']],
-  [Infinity, 'Well above the healthy range', 'Start steady: guided cardio and a coach-led plan, checked every few weeks.', ['Body Transformation', 'Cardio Zone']],
+  [18.5, 'Under the healthy range', 'Strength training with a diet plan that adds healthy weight.', ['Strength Training', 'Body Transformation'], ['diet']],
+  [25, 'In the healthy range', 'Keep it there and get stronger: mix strength days with cardio.', ['Strength Training', 'Cardio Zone'], []],
+  [30, 'Above the healthy range', 'Circuits and cardio burn the most, with strength work to protect your muscle.', ['HIIT & Group Circuits', 'Cardio Zone'], ['diet']],
+  [Infinity, 'Well above the healthy range', 'Start steady with guided cardio, a diet plan and joint-friendly training.', ['Body Transformation', 'Cardio Zone'], ['diet', 'physio']],
 ];
-const startStrong = () => `<section class="start" id="start"><div class="wrap">
-  <div class="sec-top"><div>${plates}<h2>Start strong</h2></div><p class="lede">Find your starting point in ten seconds, then pick how you want to train.</p></div>
-  <div class="start-grid">
+// The two consultations. Prices and notes come from Website content (Diet / Physio services).
+const CONSULTS = {
+  diet: { match: /diet|nutrition/i, title: 'Diet consultation', icon: 'diet', photo: 'recovery', alt: 'Refuel bar with shakes and fruit',
+    text: 'A plan built around your goal and the food you already eat, with follow-ups to keep it working.',
+    points: ['Body composition reading', 'Meal plan for your goal', 'Supplement advice, only if you need it'] },
+  physio: { match: /physio/i, title: 'Physiotherapy consultation', icon: 'physio', photo: 'physio', alt: 'Physiotherapy room with a treatment table',
+    text: 'Assessment and treatment for back, knee and shoulder pain, sports injuries and stiffness.',
+    points: ['Posture and movement check', 'Hands-on treatment', 'Mobility work you can do on the floor'] },
+};
+const serviceFor = k => C.services.find(s => CONSULTS[k].match.test(s.title));
+function consult(k) {
+  const c = CONSULTS[k]; const sv = serviceFor(k); const items = (sv && sv.items) || [];
+  const wa = `https://wa.me/${waNumber()}?text=${encodeURIComponent(`Hi JARIN, I'd like to book a ${c.title.toLowerCase()}.`)}`;
+  return `<article class="hc glass" id="hc-${k}">
+    <figure class="hc-ph"><img src="/photos/${c.photo}-sm.webp" srcset="/photos/${c.photo}-sm.webp 800w, /photos/${c.photo}.webp 1600w" sizes="(max-width:880px) 100vw, 33vw" alt="${esc(c.alt)} (AI concept image)" loading="lazy" decoding="async"><span class="hc-ic">${icon(c.icon)}</span></figure>
+    <div class="hc-body"><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p>
+      <ul class="hc-pts">${c.points.map(x => `<li>${icon('check')}<span>${esc(x)}</span></li>`).join('')}</ul>
+      ${items.length ? `<ul class="hc-price">${items.map(([n, p]) => `<li><span>${esc(n)}</span><b>${esc(rupees(p))}</b></li>`).join('')}</ul>` : ''}
+      <div class="cta"><a class="btn btn-cu btn-sm" href="#trial" data-consult="${esc(sv ? sv.title : c.title)}">Book a consultation</a><a class="btn btn-line btn-sm" href="${wa}" target="_blank" rel="noopener">${icon('chat')}WhatsApp</a></div>
+    </div></article>`;
+}
+const health = () => `<section class="health" id="health"><div class="wrap">
+  <div class="sec-top"><div>${plates}<h2>Health check</h2></div><p class="lede">Know your numbers, eat for your goal and train without pain. Check your BMI here, then book time with our diet and physio experts.</p></div>
+  <div class="hc-grid">
     <form class="bmi glass" id="bmiForm" novalidate aria-labelledby="bmiTitle">
-      <h3 id="bmiTitle">Quick BMI check</h3>
+      <div class="bmi-head"><span class="hc-ic">${icon('bmi')}</span><h3 id="bmiTitle">BMI calculator</h3></div>
       <div class="bmi-in"><label>Height<span class="unit"><input id="bmi_h" type="number" inputmode="decimal" min="100" max="230" step="any" placeholder="170"><i>cm</i></span></label>
         <label>Weight<span class="unit"><input id="bmi_w" type="number" inputmode="decimal" min="25" max="250" step="any" placeholder="72"><i>kg</i></span></label></div>
-      <div class="bmi-out" id="bmiOut" role="status" aria-live="polite"><div class="bmi-scale" aria-hidden="true"><i style="--l:0"></i><span id="bmiPin"></span></div><p class="meta">Enter your height and weight to see where you start.</p></div>
+      <div class="bmi-out" id="bmiOut" role="status" aria-live="polite"><div class="bmi-scale" aria-hidden="true"><i style="--l:0"></i><span id="bmiPin"></span></div>
+        <div class="bmi-legend" aria-hidden="true"><span>Under 18.5</span><span>18.5–25</span><span>25–30</span><span>30+</span></div>
+        <p class="meta">Enter your height and weight to see where you start.</p><div class="bmi-next" id="bmiNext"></div></div>
       <p class="fine">BMI is a rough guide. On your trial day a coach takes a full body composition reading.</p>
     </form>
-    <div class="programs">
-      ${SITE.services.map(sv => `<a class="prog glass" href="#training" data-prog="${esc(sv.title)}"><em class="prog-tag">Suggested for you</em>${icon(sv.icon)}<b>${esc(sv.title)}</b><span>${esc(sv.text.split('. ')[0].replace(/\.+$/, ''))}.</span></a>`).join('')}
-      <a class="prog prog-cta" href="#visit"><b>Not sure where to begin?</b><span>Book a trial day and a coach plans it with you.</span></a>
-    </div>
+    ${consult('diet')}
+    ${consult('physio')}
   </div>
 </div></section>`;
 
@@ -250,14 +263,11 @@ const digital = () => `<section class="digital" id="digital"><div class="wrap">
 </div></section>`;
 
 const extras = () => `<section id="extras"><div class="wrap">
-  <div class="sec-top"><div>${plates}<h2>Go further</h2></div><p class="lede">Expert support and everything you need on the floor. Ask at the front desk.</p></div>
-  <div class="ex-grid">${C.services.map(s => `<article class="ex"><h3>${esc(s.title)}</h3><ul>${(s.items || []).map(([n, p]) => `<li><span>${esc(n)}</span><b>${esc(rupees(p))}</b></li>`).join('')}</ul>${s.note ? `<p>${esc(s.note)}</p>` : ''}</article>`).join('')}</div>
+  <div class="sec-top"><div>${plates}<h2>Go further</h2></div><p class="lede">Shakes, gear and everything you need on the floor. Ask at the front desk.</p></div>
+  <div class="ex-grid">${C.services.filter(s => !Object.values(CONSULTS).some(c => c.match.test(s.title))).map(s => `<article class="ex"><h3>${esc(s.title)}</h3><ul>${(s.items || []).map(([n, p]) => `<li><span>${esc(n)}</span><b>${esc(rupees(p))}</b></li>`).join('')}</ul>${s.note ? `<p>${esc(s.note)}</p>` : ''}</article>`).join('')}</div>
 </div></section>`;
 
-const equipment = () => `<section class="equipment" id="equipment"><div class="wrap">
-  <div class="sec-top"><div>${plates}<h2>The floor</h2></div><p class="lede">Every machine is serviced on schedule and tracked in our maintenance log.</p></div>
-  <div class="eq-grid">${SITE.equipment.map(e => `<article class="eq"><div class="eq-art" aria-hidden="true">${EQ_ART[e.art] || EQ_ART.dumbbells}</div><div class="eq-body"><h3>${esc(e.title)}</h3><ul>${e.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></article>`).join('')}</div>
-</div></section>`;
+const equipment = () => floorSection(plates);
 
 function visit() {
   const dir = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(SITE.mapQuery)}`;
@@ -289,7 +299,7 @@ const terms = () => `<section id="terms" class="terms"><div class="wrap"><h2>Goo
 const footer = () => `<footer><div class="wrap">
   <div class="fg">
     <div><a class="logo" href="#">${MARK}<span class="wm"><b>JARIN</b><small>FITNESS STUDIO</small></span></a></div>
-    <div><h4>Explore</h4><ul><li><a href="#plans">Plans</a></li><li><a href="#offers">Offers</a></li><li><a href="#trial">Trial day</a></li><li><a href="#training">Training</a></li><li><a href="#extras">Diet, physio & stall</a></li></ul></div>
+    <div><h4>Explore</h4><ul><li><a href="#plans">Plans</a></li><li><a href="#offers">Offers</a></li><li><a href="#trial">Trial day</a></li><li><a href="#training">Training</a></li><li><a href="#equipment">The floor</a></li><li><a href="#health">BMI, diet &amp; physio</a></li><li><a href="#careers">Careers</a></li></ul></div>
     <div><h4>Sign in</h4><ul><li><a href="/member">Member portal</a></li><li><a href="${esc(dashUrl)}">Employee dashboard</a></li></ul></div>
   </div>
   <div class="legal"><span>© ${new Date().getFullYear()} ${esc(BRAND)}</span><span>Thuckalay, Tamil Nadu</span></div>
@@ -299,15 +309,18 @@ const footer = () => `<footer><div class="wrap">
 showLoader();
 mountPlayer();
 document.getElementById('app').innerHTML = header() + '<main>'
-  + pg('home', hero() + startStrong() + marquee())
+  + pg('home', hero() + health() + marquee())
   + pg('membership', plans() + benefits() + offers() + terms())
-  + pg('train', training() + studio() + extras() + equipment() + digital())
-  + pg('visit', trial() + visit())
+  + pg('train', training() + equipment() + extras() + digital())
+  + pg('visit', trial() + visit() + careersSection(plates))
   + '</main>' + footer() + dock();
 const backdrop = createBackdrop('website');
 backdrop.setConfig(C);
 mountChat();
-marqueeFx(); scrollFx(); pointerFx();
+marqueeFx(); scrollFx(); pointerFx(); mountFloor(); mountCareers({ phone: SITE.phone });
+document.addEventListener('jfs:jobs', () => { const el = document.getElementById('hireChip'); if (el) el.outerHTML = hireChip(); SITE.jobs = jobsSummary(); });
+SITE.jobs = jobsSummary();
+loadJobs().catch(() => {});
 
 const top = document.getElementById('top');
 let lastY = scrollY;
@@ -318,7 +331,7 @@ const onScroll = () => {
 addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
 /* router: #home, #membership, #train, #visit, and older links such as #plans or #trial */
-let page = null;
+let page = null, turn = 0;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ease = 'cubic-bezier(.16,1,.3,1)';
 function placeLens(animate = true) {
@@ -327,7 +340,7 @@ function placeLens(animate = true) {
   lens.style.transform = `translateX(${a.offsetLeft}px)`; lens.style.width = a.offsetWidth + 'px';
   if (!animate) requestAnimationFrame(() => { lens.style.transition = ''; });
 }
-function setPage(id, first) {
+function setPage(id, first, after) {
   if (id === page) return false;
   const prev = page; page = id;
   const out = prev && document.querySelector(`.pg[data-page="${prev}"]`); const inn = document.querySelector(`.pg[data-page="${id}"]`);
@@ -335,13 +348,24 @@ function setPage(id, first) {
   document.querySelectorAll('#dock a[aria-current]').forEach(a => a.setAttribute('aria-current', 'page'));
   const label = PAGES.find(p => p[0] === id)[1];
   document.title = id === 'home' ? `${BRAND}, Thuckalay · Air-conditioned digital gym` : `${label} · ${BRAND}`;
+  // Smooth, see-through page change: the old page fades into the photo behind it and stays
+  // hidden, the scroll resets while nothing is visible, then the new page settles in through
+  // soft glass. Quick repeat taps cancel the previous change instead of stacking up.
+  const run = ++turn;
+  document.querySelectorAll('.pg').forEach(p => p.getAnimations().forEach(a => a.cancel()));
   const swap = () => {
-    if (out) out.classList.remove('on');
-    inn.classList.add('on'); window.scrollTo({ top: 0, behavior: 'instant' });
-    if (!first && !reduceMotion) [...inn.children].slice(0, 3).forEach((el, k) => el.animate([{ opacity: 0, transform: 'translateY(34px)', filter: 'blur(12px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 850, delay: 80 + k * 110, easing: ease }));
+    if (run !== turn) return;
+    document.querySelectorAll('.pg.on').forEach(p => { if (p !== inn) { p.classList.remove('on'); p.getAnimations().forEach(a => a.cancel()); } });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    inn.classList.add('on');
+    if (!first && !reduceMotion) {
+      inn.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 520, easing: 'ease-out', fill: 'backwards' });
+      [...inn.children].slice(0, 4).forEach((el, k) => el.animate([{ opacity: 0, transform: 'translateY(22px) scale(.985)', filter: 'blur(10px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 900, delay: 60 + k * 90, easing: ease, fill: 'backwards' }));
+    }
     pointerFx();
+    if (after) requestAnimationFrame(after);
   };
-  if (out && !reduceMotion) out.animate([{ opacity: 1, filter: 'blur(0)', transform: 'none' }, { opacity: 0, filter: 'blur(14px)', transform: 'scale(.98)' }], { duration: 320, easing: 'ease-in' }).onfinish = swap;
+  if (out && !first && !reduceMotion && out.classList.contains('on')) out.animate([{ opacity: 1, filter: 'blur(0)', transform: 'none' }, { opacity: 0, filter: 'blur(8px)', transform: 'translateY(-8px) scale(.99)' }], { duration: 300, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).onfinish = swap;
   else swap();
   document.documentElement.dataset.page = id;
   backdrop.useSet(PAGE_PHOTOS[id], { mode: first ? 'fade' : 'blur' });
@@ -351,14 +375,25 @@ function setPage(id, first) {
 function route(first = false) {
   const h = decodeURIComponent(location.hash.slice(1));
   const id = PAGES.some(p => p[0] === h) ? h : (SECTION_PAGE[h] || 'home');
-  const changed = setPage(id, first);
-  if (SECTION_PAGE[h]) setTimeout(() => document.getElementById(h)?.scrollIntoView({ behavior: first ? 'auto' : 'smooth' }), changed && !first ? 420 : 30);
+  const toSection = () => document.getElementById(h)?.scrollIntoView({ behavior: first || reduceMotion ? 'auto' : 'smooth' });
+  const changed = setPage(id, first, SECTION_PAGE[h] ? toSection : null);
+  if (SECTION_PAGE[h] && !changed) setTimeout(toSection, 30);
 }
 addEventListener('hashchange', () => route());
 addEventListener('resize', () => placeLens(false));
 route(true);
+// The photo reel keeps turning during the logo intro; when the intro ends, Home starts again on the
+// JARIN building so it is always the first thing a visitor sees.
+if (document.documentElement.classList.contains('jl-on')) {
+  const mo = new MutationObserver(() => { if (document.documentElement.classList.contains('jl-on')) return; mo.disconnect(); if (page === 'home') backdrop.go(PAGE_PHOTOS.home[0], { mode: 'fade' }); });
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+}
 document.addEventListener('click', e => {
   if (e.target.closest('[data-open-chat]')) { openChat(); return; }
+  const go = e.target.closest('[data-go]');
+  if (go) { e.preventDefault(); document.getElementById(go.dataset.go)?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' }); return; }
+  const cs = e.target.closest('[data-consult]');
+  if (cs) { const sel = document.getElementById('t_interest'); if ([...sel.options].some(o => o.value === cs.dataset.consult)) sel.value = cs.dataset.consult; const m = document.getElementById('t_msg'); if (!m.value) m.value = `I'd like to book a ${(cs.closest('.hc')?.querySelector('h3')?.textContent || 'consultation').toLowerCase()}.`; }
   const plan = e.target.closest('[data-plan]');
   if (plan) { const sel = document.getElementById('t_interest'); const want = `${plan.dataset.plan} plan`; if ([...sel.options].some(o => o.value === want)) sel.value = want; const m = document.getElementById('t_msg'); if (!m.value) m.value = `I'm interested in the ${plan.dataset.plan} plan.`; }
   const claim = e.target.closest('[data-claim]');
@@ -371,14 +406,15 @@ setInterval(refreshOpen, 60000);
 
 /* ---------------- BMI check ---------------- */
 function bmiUpdate() {
-  const h = Number(document.getElementById('bmi_h').value), w = Number(document.getElementById('bmi_w').value); const out = document.getElementById('bmiOut');
-  document.querySelectorAll('.prog').forEach(x => x.classList.remove('pick'));
-  if (!(h >= 100 && h <= 230 && w >= 25 && w <= 250)) { out.querySelector('p').textContent = h || w ? 'Enter a height between 100 and 230 cm and a weight between 25 and 250 kg.' : 'Enter your height and weight to see where you start.'; out.classList.remove('has'); return; }
+  const h = Number(document.getElementById('bmi_h').value), w = Number(document.getElementById('bmi_w').value); const out = document.getElementById('bmiOut'); const next = document.getElementById('bmiNext');
+  document.querySelectorAll('.hc').forEach(x => x.classList.remove('pick'));
+  if (!(h >= 100 && h <= 230 && w >= 25 && w <= 250)) { out.querySelector('p').textContent = h || w ? 'Enter a height between 100 and 230 cm and a weight between 25 and 250 kg.' : 'Enter your height and weight to see where you start.'; out.classList.remove('has'); next.innerHTML = ''; return; }
   const b = w / ((h / 100) ** 2); const band = BMI_BANDS.find(x => b < x[0]);
   const pos = Math.max(0, Math.min(100, (b - 14) / (40 - 14) * 100)); document.getElementById('bmiPin').style.left = pos + '%';
   out.classList.add('has');
-  out.querySelector('p').innerHTML = `<b class="bmi-v">${b.toFixed(1)}</b> <span>${esc(band[1])}</span><br>${esc(band[2])} <a href="#visit">Book a trial day</a>`;
-  band[3].forEach(t => document.querySelector(`.prog[data-prog="${CSS.escape(t)}"]`)?.classList.add('pick'));
+  out.querySelector('p').innerHTML = `<b class="bmi-v">${b.toFixed(1)}</b> <span>${esc(band[1])}</span><br>${esc(band[2])}`;
+  next.innerHTML = `<span>Try</span>${band[3].map(t => `<a href="#training">${esc(t)}</a>`).join('')}${band[4].map(k => `<a class="hc-go" href="#hc-${k}" data-go="hc-${k}">${esc(CONSULTS[k].title)}</a>`).join('')}`;
+  band[4].forEach(k => document.getElementById('hc-' + k)?.classList.add('pick'));
 }
 document.getElementById('bmiForm').addEventListener('input', bmiUpdate);
 document.getElementById('bmiForm').addEventListener('submit', e => { e.preventDefault(); bmiUpdate(); });
@@ -409,7 +445,7 @@ function refreshContent() {
   const swap = (id, html) => { const el = document.getElementById(id); if (el) el.outerHTML = html; };
   swap('facts', facts()); swap('today', today());
   const b = document.getElementById('banner'); if (b) { b.hidden = !C.fees.banner; b.textContent = C.fees.banner || ''; }
-  swap('plans', plans()); swap('benefits', benefits()); swap('extras', extras()); swap('visit', visit()); swap('terms', terms());
+  swap('plans', plans()); swap('benefits', benefits()); swap('extras', extras()); swap('hc-diet', consult('diet')); swap('hc-physio', consult('physio')); swap('visit', visit()); swap('terms', terms());
   const lede = document.getElementById('trialLede'); if (lede) lede.textContent = `Send your details and a coach calls to fix your trial day. ${C.fees.trialPass ? `The one-day pass is ${rupees(C.fees.trialPass)}.` : 'Your trial day is free.'}`;
   const sel = document.getElementById('t_interest'); if (sel) { const cur = sel.value; const list = [...new Set(['Membership enquiry', ...livePlans(C).map(p => `${p.name} plan`), 'Personal trainer', ...SITE.services.map(s => s.title), ...C.services.map(s => s.title)])]; sel.innerHTML = list.map(x => `<option>${esc(x)}</option>`).join(''); if (list.includes(cur)) sel.value = cur; }
   refreshOpen(); pointerFx(); backdrop.setConfig(C);
