@@ -10,12 +10,17 @@ export function marquee() {
   if (!rows.length) return;
   if (reduced) return;
   let x = 0, v = 0, lastY = scrollY, raf = 0;
-  const widths = rows.map(r => r.firstElementChild.getBoundingClientRect().width);
+  // Measure lazily: the Home page (and its banner) can be hidden when this runs, which gives width 0
+  // and left the banner stuck. Re-measure whenever a width is 0, and after resizes.
+  let widths = [];
+  const measure = () => { widths = rows.map(r => r.firstElementChild.getBoundingClientRect().width); };
+  addEventListener('resize', () => { widths = []; });
   const tick = () => {
+    if (!widths.length || widths.some(w => !w)) measure();
     const dy = scrollY - lastY; lastY = scrollY;
     v = v * 0.9 + Math.min(40, Math.abs(dy)) * 0.12;
     x += 0.6 + v;
-    rows.forEach((r, i) => { const w = widths[i] || 1; const off = (x % w); r.style.transform = `translate3d(${i % 2 ? off - w : -off}px,0,0)`; });
+    rows.forEach((r, i) => { const w = widths[i]; if (!w) return; const off = (x % w); r.style.transform = `translate3d(${i % 2 ? off - w : -off}px,0,0)`; });
     raf = requestAnimationFrame(tick);
   };
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { if (!raf) raf = requestAnimationFrame(tick); } else { cancelAnimationFrame(raf); raf = 0; } }));

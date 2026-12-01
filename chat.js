@@ -32,7 +32,9 @@ function offersText() {
   if (!list.length) return 'No special offers are live right now. I can have the team call you with the best price.';
   return list.slice(0, 6).map(o => `• ${o.title}${o.tag ? ` (${o.tag})` : ''}${o.highlight ? `, ${o.highlight}` : ''}`).join('\n') + '\nOffers cannot be combined. Want a coach to call you about one?';
 }
+const JOB_RX = /(\bjobs?\b|career|hiring|vacanc|recruit|opening for|work (at|for|with)|resume|\bcv\b|apply for)/i;
 const ANSWERS = [
+  { k: JOB_RX, a: () => { const j = SITE.jobs || {}; return (j.roles ? `Yes, we're hiring: ${j.titles.join(', ')}.` : 'We have no open roles right now, but you can join our talent pool.') + ' Apply on the Visit page under "Work at JARIN": #careers'; } },
   { k: /(time|timing|hour|open|close|when)/i, a: () => hoursText() },
   { k: /(plan|fee|price|cost|charge|month|annual|quarter|rate|registration|kitna|evlo|ethra)/i, a: () => plansText() },
   { k: /(where|address|location|map|direction|reach|parking)/i, a: () => `${SITE.addressLines.join(', ')}${SITE.landmark ? ` (${SITE.landmark})` : ''}.\n${SITE.parking || ''}\nDirections: https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(SITE.mapQuery)}` },
@@ -134,7 +136,7 @@ async function guided(text) {
       state.lead = { step: 'name', reason: L.reason }; say("Let's fix it. What's your name?"); return;
     }
   }
-  if (/^(book a trial day|book a free trial|talk to a coach)$/i.test(text) || wantsLead(text)) { startLead(text); return; }
+  if (/^(book a trial day|book a free trial|talk to a coach)$/i.test(text) || (wantsLead(text) && !JOB_RX.test(text))) { startLead(text); return; }
   const hit = ANSWERS.find(x => x.k.test(text));
   if (hit) { say(hit.a() + `\n\nWant a coach to call you? Just say "call me".`); return; }
   if (/^(hi|hello|hey|vanakkam|namaskaram)/i.test(text)) { say(`Hello! What would you like to know? Timings, plans, location, or a free trial?`); return; }

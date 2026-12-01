@@ -31,19 +31,19 @@ export const SITE = {
   // ---------- Services (icon: strength, cardio, hiit, pt, nutrition, functional, yoga, boxing, transformation, ladies) ----------
   // Training styles only: prices, personal training, diet and physio are managed as Website content.
   services: [
-    { icon: 'strength',       title: 'Strength Training',   text: 'Power racks, platforms and a full dumbbell range. Learn to lift with perfect form.' },
-    { icon: 'cardio',         title: 'Cardio Zone',         text: 'Treadmills, bikes, cross-trainers and rowers to build your engine.' },
+    { icon: 'strength',       title: 'Strength Training',   text: 'Squat rack, Smith machine, Olympic bench and two full dumbbell racks. Learn to lift with perfect form.' },
+    { icon: 'cardio',         title: 'Cardio Zone',         text: 'Cult treadmills, spin bikes, an elliptical and a stairmill to build your engine.' },
     { icon: 'hiit',           title: 'HIIT & Group Circuits', text: 'High-energy circuits that torch calories and build stamina, coached in small groups.' },
-    { icon: 'functional',     title: 'Functional Training', text: 'Sleds, battle ropes and kettlebells for real-world strength and agility.' },
+    { icon: 'functional',     title: 'Functional Training', text: 'Dual-pulley functional trainer, kettlebells, medicine balls and battle ropes for real-world strength.' },
     { icon: 'transformation', title: 'Body Transformation', text: '12-week programmes with check-ins, measurements and progress tracking.' },
   ],                                              // ✏️ remove or edit any service
 
   // ---------- Equipment zones (art: treadmill, rack, dumbbells, kettlebell, bike, cable) ----------
   equipment: [
-    { art: 'treadmill',  title: 'Cardio Deck',        items: ['Commercial treadmills','Stairmil', 'Spin & air bikes', 'Cross-trainers', 'Rowing machines'] },
-    { art: 'rack',       title: 'Strength Machines',  items: ['Leg press & hack squat', 'Chest & shoulder press', 'Lat pulldown & rows', 'Smith machine'] },
-    { art: 'dumbbells',  title: 'Free Weights',       items: ['Dumbbells 2.5 – 50 kg', 'Olympic barbells & plates', 'Adjustable benches', 'Lifting platforms'] },
-    { art: 'kettlebell', title: 'Functional Area',    items: ['Training track & sled', 'Bench, Kettlebells & medicine balls', 'Battle ropes', 'TRX & plyo boxes'] },
+    { art: 'treadmill',  title: 'Cardio Deck',        items: ['3 Cult motorised treadmills', 'Stairmill', '2 commercial spin bikes', 'Elliptical cross-trainer'] },
+    { art: 'rack',       title: 'Strength Machines',  items: ['45° leg press', 'Multipress chest & shoulder', 'High pulley & row', 'Leg curl & extension, chest fly, biceps & triceps'] },
+    { art: 'dumbbells',  title: 'Free Weights',       items: ['Two 3-tier dumbbell racks', 'Smith machine & squat rack', 'Flat Olympic & incline bench press', '400 kg plate set'] },
+    { art: 'kettlebell', title: 'Functional Area',    items: ['Dual adjustable pulley', 'Kettlebells & medicine balls', 'Battle ropes', 'Hyperextension & ab trainer'] },
   ],                                              // ✏️
 
   currency: '₹',
