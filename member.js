@@ -4,6 +4,7 @@ import { invoiceData, printInvoice } from './invoice.js';
 import { supabase, configured } from './supabase.js';
 import { showLoader } from './loader.js';
 import { createBackdrop } from './photos.js';
+import { mountReel } from './reel.js';
 import { DEFAULT_CONTENT } from './content.js';
 import { SITE, DAYS, openStatus, fmtTime } from './site-config.js';
 import { esc, parse, today, addDays, addMonths, diffDays, mKey, curMonth, shiftMonth, fmtDate, fmtShort, fmtMonth, lineChart } from './lib.js';
@@ -75,9 +76,26 @@ function friendly(e) {
 showLoader('member');
 
 /* ================= auth screens ================= */
+// The sign-in card plays the owner's logo animations (Website content → Logo animations).
+let authReelCfg = null;
+function mountAuthReel() {
+  const el = document.getElementById('authReel'); if (!el) return;
+  const on = !!authReelCfg && (authReelCfg.videos || []).some(v => v.enabled !== false);
+  el.hidden = !on; document.querySelector('.auth-card')?.classList.toggle('with-reel', on);
+  if (on) mountReel(el, authReelCfg);
+}
+if (configured) supabase.from('site_content').select('value').eq('key', 'logo_reel').maybeSingle().then(({ data }) => { authReelCfg = data ? data.value : DEFAULT_CONTENT.logo_reel; mountAuthReel(); }, () => {});
+// Signing in: the card lifts away, then the portal settles in piece by piece.
+let authLeaving = null;
+function leaveAuth() {
+  document.querySelector('.auth-card')?.classList.add('leaving');
+  document.documentElement.classList.add('just-in'); setTimeout(() => document.documentElement.classList.remove('just-in'), 2600);
+  authLeaving = new Promise(r => setTimeout(r, 520)).then(() => { authLeaving = null; });
+}
 function authCard(inner) {
   document.body.classList.add('authpage');
-  root.innerHTML = `<div class="auth"><div class="auth-card"><img class="auth-logo" src="${logoUrl}" alt="${BRAND} – ${TAGLINE}" width="1000" height="375"><div class="meta" style="text-transform:uppercase;letter-spacing:.2em;font-size:11px;font-weight:600">Member portal</div>${inner}<a class="meta" href="/" style="text-decoration:none">← Back to website</a></div></div>`;
+  setTimeout(mountAuthReel, 0);
+  root.innerHTML = `<div class="auth"><div class="auth-card"><div class="auth-reel" id="authReel" aria-hidden="true"></div><img class="auth-logo" src="${logoUrl}" alt="${BRAND} – ${TAGLINE}" width="1000" height="375"><div class="meta" style="text-transform:uppercase;letter-spacing:.2em;font-size:11px;font-weight:600">Member portal</div>${inner}<a class="meta" href="/" style="text-decoration:none">← Back to website</a></div></div>`;
 }
 function renderLogin(mode = 'signin', msg = '') {
   const signup = mode === 'signup', forgot = mode === 'forgot';
@@ -294,7 +312,7 @@ document.addEventListener('submit', async e => {
       } else if (f.dataset.mode === 'forgot') {
         const { error } = await supabase.auth.resetPasswordForEmail(v.email, { redirectTo: location.origin + '/member.html' }); if (error) throw error;
         msg.innerHTML = `<div class="ok">If ${esc(v.email)} has a login, a reset link is on its way.</div>`;
-      } else { const { error } = await supabase.auth.signInWithPassword({ email: v.email, password: v.password }); if (error) throw error; }
+      } else { const { error } = await supabase.auth.signInWithPassword({ email: v.email, password: v.password }); if (error) throw error; leaveAuth(); }
     }
     if (f.id === 'linkForm') {
       const { data, error } = await supabase.rpc('link_my_membership', { p_code: v.code.trim() }); if (error) throw error;
@@ -317,7 +335,7 @@ else {
   supabase.auth.onAuthStateChange((event, s) => {
     if (event === 'PASSWORD_RECOVERY') { session = s; recovery = true; render(); return; }
     if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') { session = s; return; }
-    setTimeout(() => onSession(s), 0);
+    setTimeout(() => (authLeaving || Promise.resolve()).then(() => onSession(s)), 0);
   });
   // live refresh when the front desk checks you in or records a payment
   supabase.channel('member-live').on('postgres_changes', { event: '*', schema: 'public', table: 'attendance' }, () => { if (me && me.member_id) loadData().then(render).catch(() => {}); }).subscribe();
