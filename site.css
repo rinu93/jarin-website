@@ -396,16 +396,16 @@ footer{padding-block:64px calc(40px + env(safe-area-inset-bottom,0px));border-to
 .logo .mark,.brand .mark{overflow:visible}
 .logo .mark .m1,.logo .mark .m2,.brand .mark .m1,.brand .mark .m2{transform-box:view-box;transform-origin:center}
 @media (prefers-reduced-motion:no-preference){
-  .logo .mark .m1,.brand .mark .m1{animation:jfs-rep-a 4.8s cubic-bezier(.45,0,.25,1) infinite}
-  .logo .mark .m2,.brand .mark .m2{animation:jfs-rep-b 4.8s cubic-bezier(.45,0,.25,1) infinite}
-  .logo .mark,.brand .mark{animation:jfs-glow 4.8s ease-in-out infinite}
+  .logo .mark .m1,.brand .mark .m1{animation:jfs-rep-a 3.2s cubic-bezier(.45,0,.25,1) infinite}
+  .logo .mark .m2,.brand .mark .m2{animation:jfs-rep-b 3.2s cubic-bezier(.45,0,.25,1) infinite}
+  .logo .mark,.brand .mark{animation:jfs-glow 3.2s ease-in-out infinite}
   .logo:hover .mark .m1,.brand:hover .mark .m1{animation-duration:1.2s}
   .logo:hover .mark .m2,.brand:hover .mark .m2{animation-duration:1.2s}
   .logo:hover .mark,.brand:hover .mark{animation-duration:1.2s}
 }
-@keyframes jfs-rep-a{0%,55%,100%{transform:none}70%{transform:translate(14px,-26px)}80%{transform:translate(14px,-26px)}}
-@keyframes jfs-rep-b{0%,55%,100%{transform:none}70%{transform:translate(-14px,26px)}80%{transform:translate(-14px,26px)}}
-@keyframes jfs-glow{0%,55%,100%{filter:none}72%{filter:drop-shadow(0 0 6px rgba(232,162,114,.75))}}
+@keyframes jfs-rep-a{0%,8%,100%{transform:none}35%,55%{transform:translate(14px,-26px)}}
+@keyframes jfs-rep-b{0%,8%,100%{transform:none}35%,55%{transform:translate(-14px,26px)}}
+@keyframes jfs-glow{0%,100%{filter:drop-shadow(0 0 1px rgba(198,118,70,.2))}45%{filter:drop-shadow(0 0 7px rgba(198,118,70,.75))}}
 
 /* =====================================================================
    v8 · Liquid glass (after Apple's iOS 26 material) on the dark copper base.
