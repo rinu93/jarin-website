@@ -1,6 +1,6 @@
 import './portal.css';
 import { logoUrl, BRAND, MARK, TAGLINE } from './brand.js';
-import { invoiceData, invoiceHtml, INVOICE_CSS, printInvoice } from './invoice.js';
+import { invoiceData, printInvoice } from './invoice.js';
 import { supabase, configured } from './supabase.js';
 import { showLoader } from './loader.js';
 import { createBackdrop } from './photos.js';

@@ -19,7 +19,6 @@ const SUPPORTS_FALLBACK = /^claude-(opus-5|sonnet-5-5|fable-5)/.test(MODEL);
 const LIMITS = { messages: 30, charsPerMessage: 1500, totalChars: 14000, toolRounds: 4 };
 
 /* ---------------- knowledge ---------------- */
-const money = n => '₹' + Number(n).toLocaleString('en-IN');
 function gymFacts() {
   // Stable details only. Prices, plans, hours and offers come from the dashboard (LIVE DETAILS).
   return [
