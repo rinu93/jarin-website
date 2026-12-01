@@ -1,6 +1,6 @@
 import './site.css';
-import { SITE, openStatus, fmtTime, waNumber, telNumber } from './site-config.js';
-import { DEFAULT_CONTENT, contentFromRows, applyToSite, livePlans, perMonth, periodLabel, money as rupees, OFFER_KINDS, PAGE_PHOTOS } from './content.js';
+import { SITE, openStatus, waNumber, telNumber } from './site-config.js';
+import { contentFromRows, applyToSite, livePlans, perMonth, periodLabel, money as rupees, OFFER_KINDS, PAGE_PHOTOS } from './content.js';
 import { showLoader } from './loader.js';
 import { MARK, BRAND } from './brand.js';
 import { supabase, configured } from './supabase.js';
@@ -12,7 +12,6 @@ import { floorSection, mountFloor } from './floorplan.js';
 import { careersSection, mountCareers, loadJobs, jobsSummary } from './careers.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const money = n => (SITE.currency || '₹') + Number(n).toLocaleString('en-IN');
 const plates = '<span class="plates" aria-hidden="true"><i></i><i></i><i></i></span>';
 
 /* ---------------- icons (24×24 line) ---------------- */

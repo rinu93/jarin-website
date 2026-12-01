@@ -3,7 +3,7 @@
 // guided mode that answers from site-config.js and collects enquiries itself. Both modes save
 // enquiries with source "Chatbot" so they appear in the Employee Dashboard.
 import './chat.css';
-import { SITE, DAYS, openStatus, fmtTime, waNumber, telNumber } from './site-config.js';
+import { SITE, DAYS, openStatus, fmtTime, waNumber } from './site-config.js';
 import { MARK } from './brand.js';
 import { supabase, configured } from './supabase.js';
 

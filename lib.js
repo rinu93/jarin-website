@@ -112,3 +112,27 @@ export function dualChart(pts, { fmt = v => Math.round(v), h = 230, labels = ['A
   });
   return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="${esc(labels[0])} versus ${esc(labels[1])}">${g}</svg>`;
 }
+
+/* ---------------- v3 graphical components ---------------- */
+// Doughnut. segs: [{label, v, color}] (color = CSS value). Centre shows total or a custom label.
+export function donut(segs, { size = 168, thick = 22, center = null, sub = '' } = {}) {
+  const total = segs.reduce((s, x) => s + (x.v || 0), 0); const r = (size - thick) / 2; const c = 2 * Math.PI * r; let off = 0;
+  const arcs = total ? segs.filter(s => s.v > 0).map(s => { const len = c * s.v / total; const el = `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${s.color}" stroke-width="${thick}" stroke-dasharray="${Math.max(0, len - 2).toFixed(2)} ${c.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 ${size / 2} ${size / 2})"><title>${esc(s.label)}: ${s.v}</title></circle>`; off += len; return el; }).join('') : '';
+  const legend = segs.map(s => `<li><i style="background:${s.color}"></i><span>${esc(s.label)}</span><b>${s.v}</b></li>`).join('');
+  return `<div class="donut"><svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" role="img" aria-label="${esc(segs.map(s => s.label + ' ' + s.v).join(', '))}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--surface-2)" stroke-width="${thick}"/>${arcs}<text x="50%" y="50%" text-anchor="middle" dy="4" class="donut-c">${esc(center ?? total)}</text>${sub ? `<text x="50%" y="50%" text-anchor="middle" dy="24" class="donut-s">${esc(sub)}</text>` : ''}</svg><ul class="legend-list">${legend}</ul></div>`;
+}
+// Semicircle gauge 0–100+%.
+export function gauge(pct, { label = '', sub = '' } = {}) {
+  const p = Math.max(0, Math.min(1, (pct || 0) / 100)); const r = 70, cx = 90, cy = 88; const len = Math.PI * r;
+  return `<div class="gauge"><svg viewBox="0 0 180 104" role="img" aria-label="${esc(label)} ${Math.round(pct || 0)}%"><path d="M${cx - r} ${cy} A${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="var(--surface-2)" stroke-width="14" stroke-linecap="round"/><path d="M${cx - r} ${cy} A${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="${p >= 1 ? 'var(--good)' : 'var(--accent)'}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${(len * p).toFixed(1)} ${len.toFixed(1)}"/><text x="${cx}" y="${cy - 8}" text-anchor="middle" class="gauge-v">${Math.round(pct || 0)}%</text></svg><b>${esc(label)}</b><span>${esc(sub)}</span></div>`;
+}
+// Heatmap: rows × cols numbers. rowLabels/colLabels strings.
+export function heatmap(matrix, rowLabels, colLabels, { fmt = v => v } = {}) {
+  const max = Math.max(1, ...matrix.flat());
+  return `<div class="heat" style="--cols:${colLabels.length}"><span></span>${colLabels.map(c => `<span class="hl">${esc(c)}</span>`).join('')}${matrix.map((row, i) => `<span class="hr">${esc(rowLabels[i])}</span>${row.map((v, j) => `<span class="hc" style="--a:${(v / max).toFixed(3)}" title="${esc(rowLabels[i])} ${esc(colLabels[j])}: ${esc(fmt(v))}">${v || ''}</span>`).join('')}`).join('')}</div>`;
+}
+// Funnel: steps [{label, v, note}]
+export function funnel(steps) {
+  const max = Math.max(1, ...steps.map(s => s.v));
+  return `<div class="funnel">${steps.map((s, i) => `<div class="fn"><div class="fn-bar" style="width:${Math.max(6, s.v / max * 100).toFixed(1)}%;--o:${1 - i * 0.16}"><b>${s.v}</b></div><span>${esc(s.label)}${s.note ? ` <em>${esc(s.note)}</em>` : ''}</span></div>`).join('')}</div>`;
+}
