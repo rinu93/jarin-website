@@ -10,6 +10,7 @@ import { createBackdrop } from './photos.js';
 import { floorSection, mountFloor } from './floorplan.js';
 import { flashlight, pour } from './effects.js';
 import { careersSection, mountCareers, loadJobs, jobsSummary } from './careers.js';
+import { spotsSection, busySection, mountExtras, barbellButton } from './extras.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const plates = '<span class="plates" aria-hidden="true"><i></i><i></i><i></i></span>';
@@ -82,7 +83,7 @@ const header = () => `<header class="top" id="top"><div class="wrap top-in">
 /* ---------------- four pages, one glass dock ---------------- */
 // [page, label, icon, its own studio photo]
 const PAGES = [['home', 'Home', 'home', 'floor'], ['membership', 'Membership', 'member', 'strength'], ['train', 'Train', 'strength', 'functional'], ['visit', 'Visit', 'pin', 'reception']];
-const SECTION_PAGE = { careers: 'visit', health: 'home', start: 'home', plans: 'membership', benefits: 'membership', offers: 'membership', terms: 'membership', training: 'train', studio: 'train', extras: 'train', equipment: 'train', digital: 'train', trial: 'visit', facts: 'home' };
+const SECTION_PAGE = { careers: 'visit', health: 'home', start: 'home', plans: 'membership', benefits: 'membership', offers: 'membership', terms: 'membership', training: 'train', studio: 'train', extras: 'train', equipment: 'train', digital: 'train', trial: 'visit', facts: 'home', spots: 'train', busy: 'visit' };
 const dock = () => `<nav class="dock glass" id="dock" aria-label="Pages"><span class="dock-lens" aria-hidden="true"></span>${PAGES.map(([id, label, ic]) => `<a href="#${id}" data-page="${id}">${icon(ic)}<span>${label}</span></a>`).join('')}</nav>`;
 const pg = (id, html) => `<div class="pg" data-page="${id}">${html}</div>`;
 
@@ -309,13 +310,13 @@ showLoader();
 document.getElementById('app').innerHTML = header() + '<main>'
   + pg('home', hero() + health() + marquee())
   + pg('membership', plans() + benefits() + offers() + terms())
-  + pg('train', training() + equipment() + extras() + digital())
-  + pg('visit', trial() + visit() + careersSection(plates))
+  + pg('train', training() + equipment() + spotsSection(plates) + extras() + digital())
+  + pg('visit', trial() + visit() + busySection(plates) + careersSection(plates))
   + '</main>' + footer() + dock();
 const backdrop = createBackdrop('website');
 backdrop.setConfig(C);
 mountChat();
-marqueeFx(); scrollFx(); pointerFx(); mountFloor(); flashlight(); pour(); mountCareers({ phone: SITE.phone });
+marqueeFx(); scrollFx(); pointerFx(); mountFloor(); flashlight(); pour(); mountCareers({ phone: SITE.phone }); mountExtras({ supabase, configured, money: rupees });
 document.addEventListener('jfs:jobs', () => { const el = document.getElementById('hireChip'); if (el) el.outerHTML = hireChip(); SITE.jobs = jobsSummary(); });
 SITE.jobs = jobsSummary();
 loadJobs().catch(() => {});
@@ -335,8 +336,38 @@ const ease = 'cubic-bezier(.16,1,.3,1)';
 function placeLens(animate = true) {
   const a = document.querySelector(`#dock a[data-page="${page}"]`); const lens = document.querySelector('.dock-lens'); if (!a || !lens) return;
   if (!animate) lens.style.transition = 'none';
+  const moved = animate && lens.style.width && lens.style.transform !== `translateX(${a.offsetLeft}px)`;
   lens.style.transform = `translateX(${a.offsetLeft}px)`; lens.style.width = a.offsetWidth + 'px';
+  // menu to menu: the lens flows across like a drop of liquid (stretches, then settles with a wobble)
+  if (moved && !reduceMotion) lens.animate([{ scale: '1 1' }, { scale: '1.18 .78', offset: .35 }, { scale: '.94 1.08', offset: .7 }, { scale: '1 1' }], { duration: 750, easing: 'ease-out' });
   if (!animate) requestAnimationFrame(() => { lens.style.transition = ''; });
+}
+// Two separate effects, one per action:
+// - menu to menu: tapping a menu button sends a small ripple through that button, like a drop in water,
+//   and the highlight flows across to it (placeLens);
+// - page to page: a sheet of frosted glass pours down the screen with a liquid edge, the page swaps
+//   behind the glass, then the sheet drains away below.
+// Only transform and opacity move, so it stays smooth on phones.
+document.addEventListener('pointerdown', e => {
+  const a = e.target.closest('#dock a'); if (!a || reduceMotion) return;
+  const r = a.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const size = Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y)) * 2;
+  const w = document.createElement('span'); w.className = 'dock-ripple'; w.setAttribute('aria-hidden', 'true');
+  w.style.cssText = `left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px`;
+  a.appendChild(w);
+  w.animate([{ transform: 'scale(0)', opacity: .9 }, { transform: 'scale(1)', opacity: 0 }], { duration: 650, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => w.remove();
+}, { passive: true });
+// Page change: a band of frosted glass with a lit edge sweeps across the screen in the
+// direction of the tapped tab, while the old page slides out and the new one glides in.
+document.body.insertAdjacentHTML('beforeend', '<div class="pgs" aria-hidden="true"><i></i></div>');
+function pageSlide(run, swap, out, dir) {
+  const band = document.querySelector('.pgs i');
+  band.getAnimations().forEach(an => an.cancel());
+  const from = dir > 0 ? '110vw' : '-60vw', to = dir > 0 ? '-60vw' : '110vw';
+  band.animate([{ transform: `translateX(${from}) skewX(-12deg)`, opacity: 0 }, { opacity: 1, offset: .25 }, { opacity: 1, offset: .7 }, { transform: `translateX(${to}) skewX(-12deg)`, opacity: 0 }],
+    { duration: 820, delay: 120, easing: 'cubic-bezier(.45,.05,.3,1)' });
+  out.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-dir * 5}vw)` }], { duration: 300, delay: 120, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' })
+    .onfinish = () => { if (run === turn) swap(); };
 }
 function setPage(id, first, after) {
   if (id === page) return false;
@@ -350,6 +381,7 @@ function setPage(id, first, after) {
   // hidden, the scroll resets while nothing is visible, then the new page settles in through
   // soft glass. Quick repeat taps cancel the previous change instead of stacking up.
   const run = ++turn;
+  const idx = p => PAGES.findIndex(x => x[0] === p), dir = prev && idx(id) < idx(prev) ? -1 : 1;
   document.querySelectorAll('.pg').forEach(p => p.getAnimations().forEach(a => a.cancel()));
   const swap = () => {
     if (run !== turn) return;
@@ -357,16 +389,16 @@ function setPage(id, first, after) {
     window.scrollTo({ top: 0, behavior: 'instant' });
     inn.classList.add('on');
     if (!first && !reduceMotion) {
-      inn.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 520, easing: 'ease-out', fill: 'backwards' });
-      [...inn.children].slice(0, 4).forEach((el, k) => el.animate([{ opacity: 0, transform: 'translateY(22px) scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: 60 + k * 90, easing: ease, fill: 'backwards' }));
+      inn.animate([{ opacity: 0, transform: `translateX(${dir * 6}vw)` }, { opacity: 1, transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' });
+      [...inn.children].slice(0, 4).forEach((el, k) => el.animate([{ opacity: 0, transform: `translateX(${dir * 28}px)` }, { opacity: 1, transform: 'none' }], { duration: 700, delay: 40 + k * 70, easing: ease, fill: 'backwards' }));
     }
     pointerFx();
     if (after) requestAnimationFrame(after);
   };
-  if (out && !first && !reduceMotion && out.classList.contains('on')) out.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-8px) scale(.99)' }], { duration: 300, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).onfinish = swap;
+  if (out && !first && !reduceMotion && out.classList.contains('on')) pageSlide(run, swap, out, dir);
   else swap();
   document.documentElement.dataset.page = id;
-  backdrop.useSet(PAGE_PHOTOS[id], { mode: first ? 'fade' : 'blur' });
+  backdrop.useSet(PAGE_PHOTOS[id], { mode: 'fade' });
   placeLens(!first);
   return true;
 }
@@ -486,9 +518,9 @@ form.addEventListener('submit', async e => {
   if (!v.name.trim()) return say('err', 'Enter your name.');
   if (v.phone.replace(/\D/g, '').length < 8) return say('err', 'Enter a phone number with at least 8 digits so we can call you.');
   if (!configured) return say('err', `Online booking isn't set up yet. Call us on ${SITE.phone}.`);
-  btn.disabled = true; btn.textContent = 'Sending…';
+  const finish = barbellButton(btn);
   const { error } = await supabase.from('enquiries').insert({ name: v.name.trim(), phone: v.phone.trim(), email: v.email.trim() || null, interest: v.interest, preferred_time: v.preferred_time, message: v.message.trim() || null, source: 'Website form' });
-  btn.disabled = false; btn.textContent = 'Book my trial day';
+  await finish(!error);
   if (error) return say('err', `That didn't go through. Try again, or call us on ${SITE.phone}.`);
   form.reset(); say('ok', `Thanks, ${v.name.trim().split(' ')[0]}. A JARIN coach will call you within one working day.`);
 });
