@@ -1,35 +1,39 @@
-// "The floor": pick a zone to look inside. Each zone shows a small gallery of the studio's AI concept
+// "The floor": pick a space to look inside. Each one opens on a view from above, then a small gallery of the studio's AI concept
 // photos (the big picture changes on its own, or tap a thumbnail) plus what equipment is there.
 // Equipment comes from the Cult.fit order. No floor plan or layout details are shown on the site.
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // photos: [file id, caption]
 export const ZONES = {
-  cardio: { name: 'Cardio', photos: [['floor-cardio', 'Cardio row'], ['cardio', 'Treadmills and bikes']],
+  reception: { name: 'Reception', photos: [['top-reception', 'Reception from above'], ['floor-reception', 'Front desk'], ['reception', 'Welcome desk']],
+    blurb: 'Check in at the front desk, relax in the lounge and talk plans with a coach.',
+    kit: [['Front desk', 'Check-in and membership help'], ['Lounge seating', ''], ['Consultation room', 'BMI, diet and physio consultations']] },
+  cardio: { name: 'Cardio', photos: [['top-cardio', 'Cardio deck from above'], ['treadmill', 'Treadmills'], ['elliptical', 'Elliptical'], ['stairmill', 'Stairmill'], ['spin-bikes', 'Spin bikes'], ['cardio-window', 'Treadmills by the window']],
     blurb: 'Commercial Cult cardio machines to warm up, build stamina or finish strong.',
     kit: [['Cult motorised treadmills', '4–8 HP AC motor · 0.8–22 km/h'], ['Cult elliptical with incline', '15 incline levels'], ['Cult commercial spin bikes', 'Belt drive, multi-grip bars'], ['Stairmill', 'Resistance 1–15 · heart-rate tracking']] },
-  strength: { name: 'Machines', photos: [['floor-strength', 'Strength floor'], ['machines', 'Selectorised machines'], ['strength', 'Racks and cables']],
+  strength: { name: 'Machines', photos: [['top-machines', 'Machines from above'], ['machine-row', 'Strength machines'], ['functional-trainer', 'Dual-pulley functional trainer'], ['floor-strength', 'Strength floor'], ['machines', 'Selectorised machines']],
     blurb: 'A full line of Fuel Series machines, each with its own weight stack, for every muscle group.',
     kit: [['Multipress · chest & shoulder', 'Fuel Series'], ['Incline bench press', 'Fuel Series'], ['Assisted dip / chin', ''], ['High pulley / row', '100 kg stack'], ['Dual adjustable pulley', 'Functional trainer · 2 × 100 kg stacks'], ['45° leg press', 'Force Series · plate loaded'], ['Leg curl / extension', '100 kg stack'], ['Chest fly / rear delt', '100 kg stack'], ['Biceps / triceps', '80 kg stack'], ['Seated calf raise · hyperextension · draw muscle machine', '']] },
-  free: { name: 'Free weights', photos: [['floor-freeweights', 'Free-weight zone'], ['dumbbells', 'Dumbbell racks'], ['barbell', 'Barbells and plates']],
+  free: { name: 'Free weights', photos: [['top-freeweights', 'Free weights from above'], ['rack-row', 'Power racks'], ['dumbbell-row', 'Dumbbell rack'], ['plates', 'Iron plates'], ['floor-freeweights', 'Free-weight zone'], ['barbell', 'Barbells and plates']],
     blurb: 'Dumbbells, barbells and racks for heavy compound lifts, with coaches on hand for form.',
     kit: [['Three-tier dumbbell racks', 'Black hex dumbbells'], ['Smith machine', 'Fuel Series'], ['Squat rack', ''], ['Flat Olympic bench press', 'Fuel Series'], ['400 kg three-grip plate set', 'With plate tree'], ['Adjustable benches', '']] },
-  functional: { name: 'Functional & mobility', photos: [['functional', 'Functional floor'], ['mobility', 'Mobility corner'], ['floor', 'Open training floor']],
-    blurb: 'Open floor space for circuits, core work and stretching, before or after your main session.',
-    kit: [['Kettlebells', '4, 8 and 12 kg'], ['Medicine balls', '4 to 12 lb'], ['Battle ropes', ''], ['Ab trainer', ''], ['Mats, foam rollers and bands', 'For warm-ups and cool-downs']] },
-  lounge: { name: 'Reception & lounge', photos: [['floor-reception', 'Front desk'], ['reception', 'Welcome desk'], ['recovery', 'Refuel bar']],
-    blurb: 'Check in at the front desk, refuel after training, and talk plans with a coach.',
-    kit: [['Front desk', 'Check-in and membership help'], ['Consultation room', 'BMI, diet and physio consultations'], ['Refuel bar', 'Protein shakes and drinks'], ['Lounge seating', '']] },
-  changing: { name: 'Changing & washrooms', photos: [['floor-changing', 'Changing area'], ['lockers', 'Lockers'], ['washroom', 'Washrooms']],
+  changing: { name: 'Changing rooms', photos: [['top-changing', 'Changing room from above'], ['lockers', 'Lockers'], ['washroom', 'Washrooms'], ['floor-changing', 'Changing area']],
     blurb: 'Clean, private changing rooms with washrooms and mirrors, so you can head straight to work after training.',
     kit: [['Private changing rooms', ''], ['Lockers', 'Personal lockers available monthly'], ['Washrooms', ''], ['Full-length mirrors', '']] },
+  functional: { name: 'HIIT & functional', photos: [['top-hiit', 'HIIT space from above'], ['turf', 'Turf and sled lane'], ['kettlebells', 'Kettlebells and medicine balls'], ['battle-ropes', 'Battle ropes'], ['functional', 'Functional floor']],
+    blurb: 'Turf, kettlebells and battle ropes for HIIT and small-group circuits, coached on the floor.',
+    kit: [['Turf and sled lane', 'Pushes, pulls and sprints'], ['Kettlebells', '4, 8 and 12 kg'], ['Medicine balls', '4 to 12 lb'], ['Battle ropes', ''], ['Ab trainer', '']] },
+  amenities: { name: 'Amenities', photos: [['top-amenities', 'Refreshment bar from above'], ['recovery', 'Refuel bar'], ['physio', 'Physiotherapy room'], ['mobility', 'Mobility corner']],
+    blurb: 'Refuel after training, see our physio, and stretch out before you head home.',
+    kit: [['Refreshment bar', 'Protein shakes and drinks'], ['Physiotherapy', 'Assessment and treatment on site'], ['Mobility corner', 'Mats, foam rollers and bands'], ['Bodybuilding gallery and magazines', '']] },
 };
-const ORDER = ['cardio', 'strength', 'free', 'functional', 'lounge', 'changing'];
+// The tabs follow the route through the studio, the same order as the walkthrough video.
+const ORDER = ['reception', 'cardio', 'strength', 'free', 'changing', 'functional', 'amenities'];
 const AUTO_MS = 5200;
 
 export function floorSection(plates = '') {
   return `<section class="equipment floor" id="equipment"><div class="wrap">
-    <div class="sec-top"><div>${plates}<h2>The floor</h2></div><p class="lede">2,000 sq ft on the first floor, fully air-conditioned. Pick a zone to look inside.</p></div>
+    <div class="sec-top"><div>${plates}<h2>The floor</h2></div><p class="lede">2,000 sq ft on the first floor, fully air-conditioned. Follow the route from reception, or pick a space: each one opens from above, then up close.</p></div>
     <div class="fp-tabs" role="tablist" aria-label="Gym zones">${ORDER.map((z, i) => `<button role="tab" data-fz="${z}" aria-selected="${i === 0}">${esc(ZONES[z].name)}</button>`).join('')}</div>
     <div class="fp-grid">
       <div class="fp-media">
@@ -86,5 +90,5 @@ export function mountFloor() {
   fig.addEventListener('pointerenter', () => { clearTimeout(timer); fig.classList.remove('run'); });
   fig.addEventListener('pointerleave', () => { fig.classList.remove('run'); void fig.offsetWidth; if (visible && !reduced && ZONES[zone].photos.length > 1) fig.classList.add('run'); schedule(); });
   document.addEventListener('visibilitychange', schedule);
-  show('cardio');
+  show(ORDER[0]);
 }

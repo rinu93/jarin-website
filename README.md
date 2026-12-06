@@ -19,7 +19,7 @@ Staff use the separate **jarin-dashboard** project.
 ## Edit gym details
 - **Owner and Manager, no code:** Employee Dashboard → **Website content** (plans, fees, benefits, extra services,
   opening hours, hero facts, terms), **Offers** (seasonal, student, special and referral offers with prices), and
-  **Themes & visuals** (workout themes, logo animations). Changes appear on the website and in the chat within seconds.
+  **Photos & logo** (background gym photos, logo animations). Changes appear on the website and in the chat within seconds.
 - **In code:** address, contact, training styles, equipment and member-app features are in `site-config.js`.
   Logo animations live in `public/media/` (720px MP4 + poster JPG).
 

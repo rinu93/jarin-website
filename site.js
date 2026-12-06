@@ -2,10 +2,9 @@ import './site.css';
 import { SITE, openStatus, waNumber, telNumber } from './site-config.js';
 import { contentFromRows, applyToSite, livePlans, perMonth, periodLabel, money as rupees, OFFER_KINDS, PAGE_PHOTOS } from './content.js';
 import { showLoader } from './loader.js';
-import { MARK, BRAND } from './brand.js';
+import { MARK, TILE, BRAND } from './brand.js';
 import { supabase, configured } from './supabase.js';
 import { mountChat, openChat } from './chat.js';
-import { mountPlayer } from './player.js';
 import { marquee as marqueeFx, scrollFx, pointerFx } from './fx.js';
 import { createBackdrop } from './photos.js';
 import { floorSection, mountFloor } from './floorplan.js';
@@ -73,7 +72,7 @@ const cultPlans = () => livePlans(C).filter(p => p.cult).map(p => p.name);
    → equipment → visit → good to know. Each fact appears once; later sections refer back to it. */
 const dashUrl = SITE.dashboardUrl || '#';
 const header = () => `<header class="top" id="top"><div class="wrap top-in">
-  <a class="logo glass" href="#home" aria-label="${esc(BRAND)} home">${MARK}<span class="wm"><b>JARIN</b><small>FITNESS STUDIO</small></span></a>
+  <a class="logo glass" href="#home" aria-label="${esc(BRAND)} home">${TILE}<span class="wm"><b>JARIN</b><small>FITNESS STUDIO</small></span></a>
   <div class="logins glass" role="group" aria-label="Sign in">
     <a href="${esc(dashUrl)}" aria-label="Employee login">${icon('staff')}<span>Employee</span></a>
     <a class="member" href="/member" aria-label="Member login">${icon('member')}<span>Member</span></a>
@@ -298,7 +297,7 @@ const terms = () => `<section id="terms" class="terms"><div class="wrap"><h2>Goo
 
 const footer = () => `<footer><div class="wrap">
   <div class="fg">
-    <div><a class="logo" href="#">${MARK}<span class="wm"><b>JARIN</b><small>FITNESS STUDIO</small></span></a></div>
+    <div><a class="logo" href="#home" aria-label="${esc(BRAND)} home">${TILE}<span class="wm"><b>JARIN</b><small>FITNESS STUDIO</small></span></a></div>
     <div><h4>Explore</h4><ul><li><a href="#plans">Plans</a></li><li><a href="#offers">Offers</a></li><li><a href="#trial">Trial day</a></li><li><a href="#training">Training</a></li><li><a href="#equipment">The floor</a></li><li><a href="#health">BMI, diet &amp; physio</a></li><li><a href="#careers">Careers</a></li></ul></div>
     <div><h4>Sign in</h4><ul><li><a href="/member">Member portal</a></li><li><a href="${esc(dashUrl)}">Employee dashboard</a></li></ul></div>
   </div>
@@ -307,7 +306,6 @@ const footer = () => `<footer><div class="wrap">
 
 /* ---------------- render ---------------- */
 showLoader();
-mountPlayer();
 document.getElementById('app').innerHTML = header() + '<main>'
   + pg('home', hero() + health() + marquee())
   + pg('membership', plans() + benefits() + offers() + terms())
@@ -380,6 +378,14 @@ function route(first = false) {
   if (SECTION_PAGE[h] && !changed) setTimeout(toSection, 30);
 }
 addEventListener('hashchange', () => route());
+// The logo is the Home button: from any page it opens Home, and on Home it goes back to the top.
+document.addEventListener('click', e => {
+  const a = e.target.closest('a.logo');
+  if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault();
+  if (location.hash !== '#home') location.hash = 'home';
+  scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+});
 addEventListener('resize', () => placeLens(false));
 route(true);
 // The photo reel keeps turning during the logo intro; when the intro ends, Home starts again on the

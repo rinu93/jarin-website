@@ -1,5 +1,5 @@
 import './portal.css';
-import { logoUrl, BRAND, MARK, TAGLINE } from './brand.js';
+import { logoUrl, BRAND, MARK, TILE, TAGLINE } from './brand.js';
 import { invoiceData, printInvoice } from './invoice.js';
 import { supabase, configured } from './supabase.js';
 import { showLoader } from './loader.js';
@@ -244,7 +244,7 @@ ${D.mine.length || D.offers.length ? '' : '<section class="panel"><h2>Offers</h2
   };
   root.innerHTML = `<div class="mp">
   <header class="mp-top"><div class="mp-in">
-    <a class="brand" href="/" style="text-decoration:none;color:inherit" aria-label="${esc(BRAND)} website">${MARK}<div class="wordmark"><b>JARIN</b><small>FITNESS STUDIO</small></div></a>
+    <a class="brand" href="/" style="text-decoration:none;color:inherit" aria-label="${esc(BRAND)} website">${TILE}<div class="wordmark"><b>JARIN</b><small>FITNESS STUDIO</small></div></a>
     <div class="actions"><span class="meta mp-hi">Member portal</span><a class="btn sm" href="/">Website</a><button class="btn sm" data-act="signOut">Sign out</button></div>
   </div></header>
   <main class="mp-main" id="mpMain">
