@@ -87,7 +87,7 @@ function draw() {
   const label = config.mode === 'pinned' ? 'Today’s mix' : config.mode === 'daypart' ? 'Playing this hour' : 'Now playing';
   el.classList.toggle('paused', paused);
   el.style.setProperty('--dur', (remaining / 1000) + 's');
-  el.style.setProperty('--from', Math.max(0, Math.min(100, (1 - remaining / (config.intervalSec * 1000)) * 100)) + '%');
+  el.style.setProperty('--fs', Math.max(0, Math.min(1, 1 - remaining / (config.intervalSec * 1000))).toFixed(3));
   el.innerHTML = `
     <span class="np-art" aria-hidden="true"><i></i><i></i><i></i></span>
     <span class="np-txt"><small>${label}</small><b>${esc(m.name)}</b><span>${m.bpm} BPM${m.tagline ? ' · ' + esc(m.tagline) : ''}</span></span>

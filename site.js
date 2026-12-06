@@ -9,6 +9,7 @@ import { mountPlayer } from './player.js';
 import { marquee as marqueeFx, scrollFx, pointerFx } from './fx.js';
 import { createBackdrop } from './photos.js';
 import { floorSection, mountFloor } from './floorplan.js';
+import { flashlight, pour } from './effects.js';
 import { careersSection, mountCareers, loadJobs, jobsSummary } from './careers.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -316,7 +317,7 @@ document.getElementById('app').innerHTML = header() + '<main>'
 const backdrop = createBackdrop('website');
 backdrop.setConfig(C);
 mountChat();
-marqueeFx(); scrollFx(); pointerFx(); mountFloor(); mountCareers({ phone: SITE.phone });
+marqueeFx(); scrollFx(); pointerFx(); mountFloor(); flashlight(); pour(); mountCareers({ phone: SITE.phone });
 document.addEventListener('jfs:jobs', () => { const el = document.getElementById('hireChip'); if (el) el.outerHTML = hireChip(); SITE.jobs = jobsSummary(); });
 SITE.jobs = jobsSummary();
 loadJobs().catch(() => {});
