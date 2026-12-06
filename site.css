@@ -896,30 +896,25 @@ svg .d{fill:var(--cu);fill-opacity:.3}
 /* =====================================================================
    v17 · Jet black, smoke grey and copper (owner's direction)
    Jet-black ground, smoke-grey surfaces and buttons, copper for light, edges and highlights.
-   Text is warm ivory. Headings in Cormorant Garamond for an editorial feel.
+   Text is warm ivory. Headings keep the original Outfit style.
    (Older variable names --mocha / --blue are kept so earlier rules pick up the new colours.)
    ===================================================================== */
 :root{--ink:#0A0A0A;--char:#0E0F12;--char-2:#16171B;--rule:#2A2622;--mocha:#5A5A5D;--mocha-hi:#8C8C8F;--blue:#7A4A26;--blue-glow:#B87333;--blue-hi:#D9A273;
   --cream:#EEE6DA;--smoke:#B8AEA3;--cu:#D9A273!important;--cu-deep:#7A4A26!important;--cu-hi:#EBC9A6!important;--glow:#B87333!important;--cu-ink:#0A0B0E;
-  --brand:#5A5A5D;--brand-deep:#2E2E31;--display:"Cormorant Garamond",Georgia,serif;
+  --brand:#5A5A5D;--brand-deep:#2E2E31;
   --glass-tint:rgba(20,20,21,.66);--glass-rim:rgba(222,170,125,.22)}
 html{background:radial-gradient(90% 70% at 85% -10%,rgba(122,74,38,.45),transparent 60%),radial-gradient(70% 60% at -10% 110%,rgba(96,96,98,.35),transparent 60%),#0A0A0A fixed}
 body{color:var(--cream);background:transparent}
 .lede,.sec-top .lede{color:#D9D0C4}
-h1,h2,h3,h4{font-family:var(--display);color:#F3ECE2;letter-spacing:.005em;font-weight:600}
-h2{font-size:clamp(34px,4vw,54px);line-height:1}
-h3{font-weight:700;letter-spacing:.01em}
-.hero h1,.hero h1 span{text-transform:uppercase!important}
-.hero h1{font-family:var(--display);font-weight:500;letter-spacing:.02em;font-size:clamp(46px,6.4vw,96px);line-height:.92;color:#F3ECE2;text-shadow:0 0 40px rgba(184,115,51,.25)}
+h1,h2,h3,h4{color:#F3ECE2}
+.hero h1{color:#F3ECE2}
 .hero h1 span:nth-child(2){background:linear-gradient(100deg,#B87333 30%,#EBC9A6 50%,#B87333 70%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero .lede{color:#E6DED2}
 /* buttons: mocha pill with a blue light edge for the main action, thin ivory outline for the rest */
-.btn{border-radius:999px;font:600 13px/1 var(--body);letter-spacing:.16em;text-transform:uppercase}
 .btn-cu{background:linear-gradient(180deg,#69696C,#5A5A5D 55%,#47474A);color:#F3ECE2;border:1px solid rgba(222,170,125,.45);box-shadow:0 0 0 1px rgba(10,10,10,.6),0 10px 28px -12px rgba(184,115,51,.55)}
 .btn-cu:hover{background:linear-gradient(180deg,#77777A,#5F5F62);box-shadow:0 0 0 1px rgba(10,10,10,.6),0 12px 34px -10px rgba(184,115,51,.75)}
 .btn-line{background:transparent;border:1px solid rgba(238,230,218,.45);color:#EEE6DA}
 .btn-line:hover{background:rgba(184,115,51,.12);border-color:#D9A273;color:#F3ECE2}
-.btn-sm{letter-spacing:.12em;font-size:12px}
 /* glass and cards: mocha-tinted black with a blue light edge */
 .glass{background:linear-gradient(180deg,rgba(222,170,125,.06),rgba(222,170,125,.01)),var(--glass-tint)}
 .glass::after{background:linear-gradient(135deg,rgba(222,170,125,.35),rgba(255,255,255,.04) 32%,transparent 60%,rgba(96,96,98,.55))}
@@ -928,10 +923,10 @@ h3{font-weight:700;letter-spacing:.01em}
 .plan .tag,.tag,.job-n{background:#5A5A5D;color:#F3ECE2;border:1px solid rgba(222,170,125,.4)}
 .equipment{background:rgba(10,10,12,.86)}
 .mq{background:rgba(10,10,10,.6)}
-.mq-row span{font-family:var(--display);font-weight:600;color:transparent;-webkit-text-stroke:1px rgba(222,170,125,.5)}
+.mq-row span{color:transparent;-webkit-text-stroke:1px rgba(222,170,125,.5)}
 footer{background:rgba(10,10,10,.88)}
 /* header pills and dock */
-.wm b{font-family:var(--display);letter-spacing:.12em;color:#F3ECE2}
+.wm b{color:#F3ECE2}
 .logins a.member{background:#5A5A5D;color:#F3ECE2;box-shadow:inset 0 0 0 1px rgba(222,170,125,.35)}
 .dock{--glass-tint:rgba(10,10,12,.8)}
 .dock a{color:#D9D0C4}
@@ -947,7 +942,6 @@ html.has-bd:not([data-page=home]) .bd{--bd-scrim:radial-gradient(55% 60% at 90% 
 /* small details */
 .plates i{background:#B87333}.plates i:nth-child(1){background:#5A5A5D}.plates i:nth-child(2){background:#8C8C8F}
 .today dd,.fact b{color:#F3ECE2}
-.fact b{font-family:var(--display);font-size:24px}
 .fact svg,.today svg{stroke:#D9A273}
 .banner{background:rgba(96,96,98,.45);color:#EEE6DA;border-color:rgba(222,170,125,.35)}
 .hire-chip{background:rgba(122,74,38,.25);color:#EBC9A6;border-color:rgba(222,170,125,.45)}
