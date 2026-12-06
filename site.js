@@ -358,12 +358,12 @@ function setPage(id, first, after) {
     inn.classList.add('on');
     if (!first && !reduceMotion) {
       inn.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 520, easing: 'ease-out', fill: 'backwards' });
-      [...inn.children].slice(0, 4).forEach((el, k) => el.animate([{ opacity: 0, transform: 'translateY(22px) scale(.985)', filter: 'blur(10px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 900, delay: 60 + k * 90, easing: ease, fill: 'backwards' }));
+      [...inn.children].slice(0, 4).forEach((el, k) => el.animate([{ opacity: 0, transform: 'translateY(22px) scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: 60 + k * 90, easing: ease, fill: 'backwards' }));
     }
     pointerFx();
     if (after) requestAnimationFrame(after);
   };
-  if (out && !first && !reduceMotion && out.classList.contains('on')) out.animate([{ opacity: 1, filter: 'blur(0)', transform: 'none' }, { opacity: 0, filter: 'blur(8px)', transform: 'translateY(-8px) scale(.99)' }], { duration: 300, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).onfinish = swap;
+  if (out && !first && !reduceMotion && out.classList.contains('on')) out.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-8px) scale(.99)' }], { duration: 300, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).onfinish = swap;
   else swap();
   document.documentElement.dataset.page = id;
   backdrop.useSet(PAGE_PHOTOS[id], { mode: first ? 'fade' : 'blur' });

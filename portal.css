@@ -238,7 +238,7 @@ th{text-transform:none;letter-spacing:0;font-size:12.5px}
    ===================================================================== */
 html.has-bd body,html.has-bd body.authpage{background:transparent}
 html.has-bd .auth{background:transparent}
-html.has-bd .panel,html.has-bd .kpi{background:rgba(20,16,13,.68);-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);border-color:rgba(255,238,224,.1);box-shadow:inset 0 1px 0 rgba(255,250,244,.07)}
+html.has-bd .panel,html.has-bd .kpi{background:rgba(20,16,13,.84);border-color:rgba(255,238,224,.1);box-shadow:inset 0 1px 0 rgba(255,250,244,.07)}
 html.has-bd .auth-card{background:rgba(14,11,9,.72);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);border-color:rgba(255,238,224,.14)}
 html.has-bd .mp-top{background:rgba(14,11,9,.45);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);border-color:rgba(255,238,224,.08)}
 .mp-main{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}

@@ -538,8 +538,8 @@ footer{padding-block:64px calc(40px + env(safe-area-inset-bottom,0px));border-to
 }
 @keyframes jfs-photo{from{opacity:0;scale:1.22;filter:blur(18px) brightness(.35)}60%{opacity:1}to{opacity:1;scale:1;filter:none}}
 @keyframes jfs-line{from{opacity:0;translate:0 55%;filter:blur(10px);clip-path:inset(0 0 100% 0)}to{opacity:1;translate:0 0;filter:none;clip-path:inset(-20% -5% -20% -5%)}}
-@keyframes jfs-soft{from{opacity:0;translate:0 18px;filter:blur(8px)}to{opacity:1;translate:0 0;filter:none}}
-@keyframes jfs-glass{from{opacity:0;translate:0 30px;scale:.96;filter:blur(6px)}to{opacity:1;translate:0 0;scale:1;filter:none}}
+@keyframes jfs-soft{from{opacity:0;translate:0 18px}to{opacity:1;translate:0 0}}
+@keyframes jfs-glass{from{opacity:0;translate:0 30px;scale:.96}to{opacity:1;translate:0 0;scale:1}}
 @keyframes jfs-drop{from{opacity:0;translate:0 -24px;scale:.94}to{opacity:1;translate:0 0;scale:1}}
 
 /* 2 · scroll-driven reveals (browsers that support them; others simply show the content) */
@@ -550,10 +550,10 @@ footer{padding-block:64px calc(40px + env(safe-area-inset-bottom,0px));border-to
     .pstep,.plan,.offer,.ex,.eq,.tr,.box,.form,.ben-wrap,.dig-list li,.steps li{animation:jfs-card linear both;animation-timeline:view();animation-range:entry 5% cover 28%}
   }
 }
-@keyframes jfs-title{from{opacity:0;translate:0 40px;filter:blur(14px);letter-spacing:.08em}to{opacity:1;translate:0 0;filter:none}}
+@keyframes jfs-title{from{opacity:0;translate:0 40px}to{opacity:1;translate:0 0}}
 @keyframes jfs-shot{from{opacity:.2;clip-path:inset(16% 10% 0 10% round 40px)}to{opacity:1;clip-path:inset(0 round 28px)}}
 @keyframes jfs-zoom{from{scale:1.22}to{scale:1.02}}
-@keyframes jfs-card{from{opacity:0;translate:0 60px;scale:.97;filter:blur(6px)}to{opacity:1;translate:0 0;scale:1;filter:none}}
+@keyframes jfs-card{from{opacity:0;translate:0 60px;scale:.97}to{opacity:1;translate:0 0;scale:1}}
 
 /* 3 · page-to-page transition through glass (website ↔ Member portal) */
 @view-transition{navigation:auto}
@@ -1015,19 +1015,18 @@ html.has-bd:not([data-page=home]) .bd{--bd-scrim:linear-gradient(90deg,rgba(10,1
 html.has-bd[data-page=home] .bd img:is([data-id=exterior-front],[data-id=exterior-high]){filter:none}
 @media (min-width:881px){.bd img[data-id=exterior-front]{-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.28) 0%,rgba(0,0,0,.45) 30%,#000 62%);mask-image:linear-gradient(90deg,rgba(0,0,0,.28) 0%,rgba(0,0,0,.45) 30%,#000 62%)}}
 
-/* ---------- performance: lighter glass and compositor-only motion, so scrolling stays smooth on phones ---------- */
-.glass,.plan,.offer,.ex,.form,.box,.eq,.pstep,.status,.apply,.hc,.job,.fact,.today,.bmi,.fp-photo,.fp-kit li,.tr,.dock,.logo.glass,.logins.glass,.st-app{
-  -webkit-backdrop-filter:blur(14px) saturate(1.25);backdrop-filter:blur(14px) saturate(1.25)}
-/* small items inside a panel are already over frosted glass: no second blur */
-.eq,.fp-kit li,.fact{-webkit-backdrop-filter:none;backdrop-filter:none}
-@media (max-width:880px),(hover:none){
-  /* phones: tinted glass without live blur (blur over a moving photo is the costliest thing a phone can draw) */
-  .glass,.plan,.offer,.ex,.form,.box,.pstep,.status,.apply,.hc,.job,.today,.bmi,.fp-photo,.tr,.st-app{-webkit-backdrop-filter:none;backdrop-filter:none;
-    background:linear-gradient(160deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.03) 38%,rgba(96,96,98,.08) 70%,rgba(122,74,38,.10) 100%),rgba(18,18,19,.78)!important}
-  .plan.pop{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03) 45%),rgba(18,18,19,.8)!important}
-  .dock{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-  .embers i:nth-child(n+11){display:none}
-}
+/* ---------- performance: tinted glass without live blur on every screen size ----------
+   Live blur over a moving full-screen photo is the costliest thing a browser can draw: it
+   re-blurs every card on every frame. Cards get a deeper tint instead, which reads the same
+   over the dark scrim. Only the small floating dock keeps a real blur. */
+.glass,.plan,.offer,.ex,.form,.box,.eq,.pstep,.status,.apply,.hc,.job,.fact,.today,.bmi,.fp-photo,.fp-kit li,.tr,.logo.glass,.logins.glass,.st-app,.banner,.mq,.hc-ic{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.glass,.plan,.offer,.ex,.form,.box,.pstep,.status,.apply,.hc,.job,.today,.bmi,.fp-photo,.tr,.st-app{
+  background:linear-gradient(160deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.03) 38%,rgba(96,96,98,.08) 70%,rgba(122,74,38,.10) 100%),rgba(18,18,19,.78)!important}
+.plan.pop{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03) 45%),rgba(18,18,19,.8)!important}
+.dock{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+footer{background:rgba(10,10,10,.9);-webkit-backdrop-filter:none;backdrop-filter:none}
+.embers i:nth-child(n+11){display:none}
 /* smallest phones (iPhone SE): a narrower icon column so long card titles fit */
 @media (max-width:360px){.tr{grid-template-columns:40px minmax(0,1fr);gap:12px}.tr .ic{width:40px;height:40px;border-radius:12px}.tr h3{overflow-wrap:break-word}}
 
