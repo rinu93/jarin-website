@@ -139,7 +139,7 @@ function consult(k) {
   const c = CONSULTS[k]; const sv = serviceFor(k); const items = (sv && sv.items) || [];
   const wa = `https://wa.me/${waNumber()}?text=${encodeURIComponent(`Hi JARIN, I'd like to book a ${c.title.toLowerCase()}.`)}`;
   return `<article class="hc glass" id="hc-${k}">
-    <figure class="hc-ph"><img src="/photos/${c.photo}-sm.webp" srcset="/photos/${c.photo}-sm.webp 800w, /photos/${c.photo}.webp 1600w" sizes="(max-width:880px) 100vw, 33vw" alt="${esc(c.alt)} (AI concept image)" loading="lazy" decoding="async"><span class="hc-ic">${icon(c.icon)}</span></figure>
+    <figure class="hc-ph"><img src="/photos/${c.photo}-sm.webp" srcset="/photos/${c.photo}-sm.webp 800w, /photos/${c.photo}.webp 1600w" sizes="(max-width:880px) 100vw, 33vw" alt="${esc(c.alt)}" loading="lazy" decoding="async"><span class="hc-ic">${icon(c.icon)}</span></figure>
     <div class="hc-body"><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p>
       <ul class="hc-pts">${c.points.map(x => `<li>${icon('check')}<span>${esc(x)}</span></li>`).join('')}</ul>
       ${items.length ? `<ul class="hc-price">${items.map(([n, p]) => `<li><span>${esc(n)}</span><b>${esc(rupees(p))}</b></li>`).join('')}</ul>` : ''}
