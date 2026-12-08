@@ -27,8 +27,9 @@ const ease = 'cubic-bezier(.16,1,.3,1)';
 const MENU_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 10h7M8.5 14h7"/></svg>';
 const lensMenu = () => `<button class="lens-btn glass" id="lensBtn" type="button" aria-expanded="false" aria-controls="lensMenu">${MENU_ICON}<span>${esc((MP_VIEWS.find(v => v[0] === ui.view) || MP_VIEWS[0])[1])}</span></button>
   <nav class="lens" id="lensMenu" aria-label="Member portal"><img class="lens-peek" alt="" aria-hidden="true">
+    <div class="lens-acct"><a class="la" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>Website</span></a><button class="la la-out" type="button" data-act="signOut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg><span>Sign out</span></button><button class="la-x" type="button" data-lens="close" aria-label="Close menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="lens-list">${MP_VIEWS.map(([k, l, ph], i) => `<button type="button" data-view="${k}" data-photo="${ph}" style="--i:${i}" ${k === ui.view ? 'aria-current="page"' : ''}>${esc(l)}</button>`).join('')}</div>
-    <div class="lens-foot"><a class="btn sm" href="/">Website</a><button class="btn sm" type="button" data-act="signOut">Sign out</button><button class="btn sm" type="button" data-lens="close">Close menu</button></div></nav>`;
+</nav>`;
 function openLens(open) {
   const m = document.getElementById('lensMenu'), b = document.getElementById('lensBtn'); if (!m) return;
   m.classList.toggle('open', open); b.setAttribute('aria-expanded', String(open)); document.documentElement.classList.toggle('lens-open', open);
