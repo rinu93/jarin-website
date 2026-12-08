@@ -1,4 +1,5 @@
 import './portal.css';
+import { playLogo } from './logomotion.js';
 import { logoUrl, BRAND, MARK, TILE, TAGLINE } from './brand.js';
 import { invoiceData, printInvoice } from './invoice.js';
 import { supabase, configured } from './supabase.js';
@@ -80,10 +81,11 @@ showLoader('member');
 // The sign-in card plays the owner's logo animations (Website content → Logo animations).
 let authReelCfg = null;
 function mountAuthReel() {
-  const el = document.getElementById('authReel'); if (!el) return;
-  const on = !!authReelCfg && (authReelCfg.videos || []).some(v => v.enabled !== false);
-  el.hidden = !on; document.querySelector('.auth-card')?.classList.toggle('with-reel', on);
-  if (on) mountReel(el, authReelCfg);
+  // The sign-in card shows the vector JARIN logo in motion (Iron Lock, then a slow Copper Sweep), tinted copper on the glass.
+  const el = document.getElementById('authReel'); if (!el || el.dataset.on) return;
+  el.dataset.on = '1'; el.hidden = false; el.classList.add('jm-host');
+  document.querySelector('.auth-card')?.classList.add('with-reel');
+  playLogo(el, 'card');
 }
 if (configured) supabase.from('site_content').select('value').eq('key', 'logo_reel').maybeSingle().then(({ data }) => { authReelCfg = data ? data.value : DEFAULT_CONTENT.logo_reel; mountAuthReel(); }, () => {});
 // Signing in: the card lifts away, then the portal settles in piece by piece.
