@@ -20,7 +20,7 @@ const ui = { calMonth: curMonth(), view: 'card' };
 
 /* ================= design B: studio photos behind, one glass menu ================= */
 // [view, label, its own studio photo]
-const MP_VIEWS = [['card', 'My card', 'reception'], ['progress', 'Workouts & progress', 'cardio'], ['offers', 'Offers', 'recovery'], ['payments', 'Payments', 'lockers'], ['details', 'Details & hours', 'floor']];
+const MP_VIEWS = [['card', 'My card', 'reception'], ['progress', 'Workouts & progress', 'in-strength'], ['offers', 'Offers', 'recovery'], ['payments', 'Payments', 'lockers'], ['details', 'Details & hours', 'floor']];
 const backdrop = createBackdrop('member', { scrim: 'linear-gradient(90deg,rgba(11,9,8,.88),rgba(11,9,8,.7)),linear-gradient(0deg,rgba(11,9,8,.6),transparent 50%)' });
 backdrop.setConfig(DEFAULT_CONTENT);
 if (configured) supabase.from('site_content').select('value').eq('key', 'photo_reel').maybeSingle().then(({ data }) => { if (data) backdrop.setConfig({ photo_reel: data.value }); }, () => {});

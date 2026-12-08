@@ -43,7 +43,7 @@ function planDetail(p, lm, ui, money, waUnlock) {
   if (d) {
     const log = lm.get(key(p.id, day)); const done = new Set(log ? log.items : []);
     const n = d.x.length; const c = d.x.filter((_, i) => done.has(i)).length;
-    body = `<div class="wp-day-head"><div><b>${esc(d.t)}</b>${d.f ? `<div class="meta">${esc(d.f)}</div>` : ''}</div><span class="chip ${c === n ? 'good' : c ? 'warn' : 'neutral'}">${c === n ? 'Done today' : `${c} of ${n} done today`}</span></div>
+    body = `<div class="wp-day-head"><div><b>${esc(d.t)}</b>${d.f ? `<div class="meta">${esc(d.f)}</div>` : ''}</div><span class="chip ${c === n ? 'good' : c ? 'warn' : 'neutral'}">${c === n ? 'Done today' : `${c} of ${n} done today`}</span><div class="wp-bar" aria-hidden="true"><i style="width:${Math.round(c / n * 100)}%"></i></div></div>
       ${d.c ? `<div class="wp-note">${esc(d.c)}</div>` : ''}
       <div class="wp-list">${d.x.map((x, i) => `<label class="wp-ex ${done.has(i) ? 'done' : ''}"><input type="checkbox" data-act="wpTick" data-plan="${esc(p.id)}" data-day="${day}" data-i="${i}" data-total="${n}" ${done.has(i) ? 'checked' : ''}>
         <span class="wp-tick" aria-hidden="true"></span>
