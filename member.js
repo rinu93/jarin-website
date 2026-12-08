@@ -7,7 +7,8 @@ import { showLoader } from './loader.js';
 import { createBackdrop } from './photos.js';
 import { mountReel } from './reel.js';
 import { DEFAULT_CONTENT } from './content.js';
-import { workoutsPanel, workoutDays, saveTick } from './workouts.js';
+import { workoutDays, saveTick } from './workouts.js';
+import { renderApp, loadExtras } from './app.js';
 import { SITE, DAYS, openStatus, fmtTime } from './site-config.js';
 import { esc, parse, today, addDays, addMonths, diffDays, mKey, curMonth, shiftMonth, fmtDate, fmtShort, fmtMonth, lineChart } from './lib.js';
 
@@ -16,68 +17,12 @@ const $ = s => document.querySelector(s);
 const root = $('#root');
 let session = null, me = null, recovery = false, sessionUser = null;
 const D = { member: null, payments: [], visits: [], plans: [], logs: [], history: [], offers: [], mine: [], settings: { currency: '₹', gymName: BRAND } };
-const ui = { calMonth: curMonth(), view: 'card' };
+const ui = { calMonth: curMonth(), page: 'dashboard', tab: {} };
 
-/* ================= design B: studio photos behind, one glass menu ================= */
-// [view, label, its own studio photo]
-const MP_VIEWS = [['card', 'My card', 'reception'], ['progress', 'Workouts & progress', 'in-strength'], ['offers', 'Offers', 'recovery'], ['payments', 'Payments', 'lockers'], ['details', 'Details & hours', 'floor']];
+/* ================= studio photos behind the sign-in screens ================= */
 const backdrop = createBackdrop('member', { scrim: 'linear-gradient(90deg,rgba(11,9,8,.88),rgba(11,9,8,.7)),linear-gradient(0deg,rgba(11,9,8,.6),transparent 50%)' });
 backdrop.setConfig(DEFAULT_CONTENT);
 if (configured) supabase.from('site_content').select('value').eq('key', 'photo_reel').maybeSingle().then(({ data }) => { if (data) backdrop.setConfig({ photo_reel: data.value }); }, () => {});
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const ease = 'cubic-bezier(.16,1,.3,1)';
-const MENU_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 10h7M8.5 14h7"/></svg>';
-// Laptops: an icon side menu that slides out with labels, like the Employee Dashboard. Phones keep the glass menu button.
-const RAIL_ICON = {
-  card: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 15.5c.6-1.4 1.7-2 3-2s2.4.6 3 2M14 10h4M14 13.5h3"/>',
-  progress: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
-  offers: '<path d="M3.5 12.5V4.5h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.5"/>',
-  payments: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 14.5h3"/>',
-  details: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
-  web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
-  out: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/>',
-};
-const railIcon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${RAIL_ICON[k]}</svg>`;
-const railMenu = () => `<nav class="rail" id="mpRail" aria-label="Member portal sections"><div class="rail-list">${MP_VIEWS.map(([k, l]) => `<button type="button" data-view="${k}" ${k === ui.view ? 'aria-current="page"' : ''}>${railIcon(k)}<span>${esc(l)}</span></button>`).join('')}</div>
-  <div class="rail-foot"><a href="/">${railIcon('web')}<span>Website</span></a><button type="button" class="rail-out" data-act="signOut">${railIcon('out')}<span>Sign out</span></button></div></nav>`;
-const lensMenu = () => `<button class="lens-btn glass" id="lensBtn" type="button" aria-expanded="false" aria-controls="lensMenu">${MENU_ICON}<span>${esc((MP_VIEWS.find(v => v[0] === ui.view) || MP_VIEWS[0])[1])}</span></button>
-  <nav class="lens" id="lensMenu" aria-label="Member portal"><img class="lens-peek" alt="" aria-hidden="true">
-    <div class="lens-acct"><a class="la" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>Website</span></a><button class="la la-out" type="button" data-act="signOut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg><span>Sign out</span></button><button class="la-x" type="button" data-lens="close" aria-label="Close menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="lens-list">${MP_VIEWS.map(([k, l, ph], i) => `<button type="button" data-view="${k}" data-photo="${ph}" style="--i:${i}" ${k === ui.view ? 'aria-current="page"' : ''}>${esc(l)}</button>`).join('')}</div>
-</nav>`;
-function openLens(open) {
-  const m = document.getElementById('lensMenu'), b = document.getElementById('lensBtn'); if (!m) return;
-  m.classList.toggle('open', open); b.setAttribute('aria-expanded', String(open)); document.documentElement.classList.toggle('lens-open', open);
-  if (open) m.querySelector('[aria-current]')?.focus(); else b.focus({ preventScroll: true });
-}
-function peek(ph) { const img = document.querySelector('.lens-peek'); if (!img || !ph) return; img.src = `/photos/${ph}-sm.webp`; img.classList.add('on'); }
-function showView(k, x, y) {
-  const v = MP_VIEWS.find(z => z[0] === k); if (!v) return;
-  openLens(false);
-  if (k === ui.view) return;
-  const out = document.querySelector(`.mv[data-view="${ui.view}"]`), inn = document.querySelector(`.mv[data-view="${k}"]`); ui.view = k;
-  document.querySelectorAll('#lensMenu [data-view], #mpRail [data-view]').forEach(b => b.toggleAttribute('aria-current', b.dataset.view === k));
-  document.querySelectorAll('#lensMenu [aria-current], #mpRail [aria-current]').forEach(b => b.setAttribute('aria-current', 'page'));
-  document.querySelector('#lensBtn span').textContent = v[1];
-  backdrop.go(v[2], { mode: 'circle', x, y });
-  const swap = () => {
-    if (out) out.hidden = true; inn.hidden = false; scrollTo({ top: 0, behavior: 'instant' });
-    if (!reduceMotion) [...inn.children].filter(el => el.nodeType === 1).slice(0, 4).forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(30px) scale(.98)', filter: 'blur(10px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 800, delay: 120 + i * 100, easing: ease }));
-  };
-  if (out && !reduceMotion) out.animate([{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(12px)', transform: 'scale(.98)' }], { duration: 300, easing: 'ease-in' }).onfinish = swap; else swap();
-}
-let lensWired = false;
-function mountLens() {
-  if (lensWired) return; lensWired = true;
-  root.addEventListener('click', e => {
-    if (e.target.closest('#lensBtn')) { openLens(!document.getElementById('lensMenu').classList.contains('open')); return; }
-    if (e.target.closest('[data-lens="close"]')) { openLens(false); return; }
-    const b = e.target.closest('#lensMenu [data-view], #mpRail [data-view]'); if (b) { const r = b.getBoundingClientRect(); showView(b.dataset.view, e.clientX || r.left + 40, e.clientY || r.top + r.height / 2); }
-  });
-  root.addEventListener('pointerover', e => { const b = e.target.closest('#lensMenu [data-view]'); if (b) peek(b.dataset.photo); });
-  root.addEventListener('focusin', e => { const b = e.target.closest('#lensMenu [data-view]'); if (b) peek(b.dataset.photo); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('lensMenu')?.classList.contains('open')) openLens(false); });
-}
 const money = n => (D.settings.currency || '₹') + Math.round(Number(n || 0)).toLocaleString('en-IN');
 
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 3200); }
@@ -154,7 +99,7 @@ function renderNewPassword() {
 async function q(p) { const { data, error } = await p; if (error) throw error; return data; }
 async function loadData() {
   const mid = me.member_id;
-  const [m, pays, vis, hist, offers, st, mine, plans, logs] = await Promise.all([
+  const [m, pays, vis, hist, offers, st, mine, plans, logs, extras] = await Promise.all([
     q(supabase.from('members').select('*').eq('id', mid).maybeSingle()),
     q(supabase.from('payments').select('*').eq('member_id', mid).order('paid_on', { ascending: false })),
     q(supabase.from('attendance').select('visit_date,visit_time').eq('member_id', mid).gte('visit_date', addDays(today(), -400))),
@@ -164,8 +109,9 @@ async function loadData() {
     q(supabase.from('member_offers').select('title,details,valid_until,status,created_by_name').eq('member_id', mid).eq('status', 'active')),
     q(supabase.rpc('member_workouts')).catch(() => []),
     q(supabase.from('workout_logs').select('id,plan_id,day_no,done_on,items,total').eq('member_id', mid).gte('done_on', addDays(today(), -400))).catch(() => []),
+    loadExtras(mid),
   ]);
-  D.plans = plans || []; D.logs = logs || [];
+  D.plans = plans || []; D.logs = logs || []; D.x = extras;
   D.mine = mine.filter(o => !o.valid_until || o.valid_until >= today());
   D.member = m; D.payments = pays; D.visits = vis; D.history = hist; D.offers = offers;
   if (st) D.settings = { gymName: st.gym_name || BRAND, currency: st.currency || '₹' };
@@ -180,7 +126,6 @@ function status(m) {
   if (left <= 7) return { label: left === 0 ? 'Expires today' : `${left} day${left === 1 ? '' : 's'} left`, cls: 'warn', left };
   return { label: 'Active', cls: 'good', left };
 }
-function bmi(h, w) { h = Number(h); w = Number(w); if (!h || !w) return null; const v = Math.round(w / ((h / 100) ** 2) * 10) / 10; return { v, label: v < 18.5 ? 'Underweight' : v < 25 ? 'Healthy' : v < 30 ? 'Overweight' : 'Obese', cls: v < 18.5 ? 'warn' : v < 25 ? 'good' : v < 30 ? 'warn' : 'bad' }; }
 
 function ring(left, total) {
   const pct = total > 0 ? Math.max(0, Math.min(1, left / total)) : 0; const r = 52, c = 2 * Math.PI * r;
@@ -208,7 +153,6 @@ function renderDashboard() {
   const wpts = []; for (const h of D.history) { const c = h.changes && h.changes.weight_kg; if (c && c[1] != null) wpts.push({ label: fmtShort(String(h.changed_at).slice(0, 10)), v: Number(c[1]) }); }
   if (!wpts.length && m.weight_kg) wpts.push({ label: 'Now', v: Number(m.weight_kg) });
   const wDelta = wpts.length > 1 ? Math.round((wpts[wpts.length - 1].v - wpts[0].v) * 10) / 10 : null;
-  const b = bmi(m.height_cm, m.weight_kg);
   const first = (m.name || me.full_name || '').split(' ')[0];
   const wa = SITE.whatsapp ? `https://wa.me/${String(SITE.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(`Hi ${D.settings.gymName}, I'd like to renew my membership. ID: ${m.member_code}, ${m.name}.`)}` : null;
   const os = openStatus(); const todayName = DAYS[(new Date().getDay() + 6) % 7];
@@ -217,9 +161,9 @@ function renderDashboard() {
   const waUnlock = SITE.whatsapp ? p => `https://wa.me/${String(SITE.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(`Hi ${D.settings.gymName}, I'd like to unlock the ${p.title} workout plan. ID: ${m.member_code}, ${m.name}.`)}` : null;
 
   const V = {
+    password: `${session.user.user_metadata && session.user.user_metadata.invited_role && !session.user.user_metadata.password_set ? `<form id="setPwForm" class="panel" style="flex-direction:row;flex-wrap:wrap;align-items:end;gap:12px"><div style="flex:1;min-width:220px"><b>Set a password</b><div class="meta">You signed in with an email link. Set a password to sign in normally next time.</div></div><label class="meta" style="display:flex;flex-direction:column;gap:4px">New password<input class="field-inline" type="password" name="password" minlength="8" required autocomplete="new-password"></label><button class="btn primary" type="submit">Save password</button><div id="authMsg"></div></form>` : ''}`,
     card: `
-    ${session.user.user_metadata && session.user.user_metadata.invited_role && !session.user.user_metadata.password_set ? `<form id="setPwForm" class="panel" style="flex-direction:row;flex-wrap:wrap;align-items:end;gap:12px"><div style="flex:1;min-width:220px"><b>Set a password</b><div class="meta">You signed in with an email link. Set a password to sign in normally next time.</div></div><label class="meta" style="display:flex;flex-direction:column;gap:4px">New password<input class="field-inline" type="password" name="password" minlength="8" required autocomplete="new-password"></label><button class="btn primary" type="submit">Save password</button><div id="authMsg"></div></form>` : ''}
-    <div class="head"><div><h1>Hi, ${esc(first)}</h1><div class="sub">${esc(TAGLINE)}${me.access_until ? ` · portal access until ${esc(fmtDate(me.access_until))}` : ''}</div></div></div>
+    ${me.access_until ? `<p class="meta">Portal access until ${esc(fmtDate(me.access_until))}</p>` : ''}
 
     <div class="mp-hero">
       <div class="mcard">
@@ -237,20 +181,13 @@ function renderDashboard() {
     <div class="kpis">
       <div class="kpi"><span class="lbl">Visits this month</span><span class="val">${vm}</span><span class="note">${vw} this week${lastVisit ? ' · last ' + esc(fmtShort(lastVisit)) : ''}</span></div>
       <div class="kpi"><span class="lbl">Visits · last 12 months</span><span class="val">${D.visits.length}</span><span class="note">keep showing up</span></div>
-      <div class="kpi"><span class="lbl">Weight</span><span class="val">${m.weight_kg ? esc(m.weight_kg) + '<span style="font-size:18px"> kg</span>' : '—'}</span><span class="note">${wDelta !== null ? (wDelta > 0 ? '+' : '') + wDelta + ' kg since first record' : 'measured at your check-ups'}</span></div>
-      <div class="kpi"><span class="lbl">BMI</span><span class="val">${b ? b.v : '—'}</span><span class="note">${b ? `<span class="chip ${b.cls}">${b.label}</span>` : 'needs height and weight'}</span></div>
     </div>
 
 `,
-    progress: `    ${workoutsPanel({ plans: D.plans, logs: D.logs, ui, money, waUnlock })}
-    <div class="grid2">
-      <section class="panel"><div class="panel-head"><h2>Visits & workouts · ${esc(fmtMonth(ui.calMonth))}</h2><div class="actions"><button class="btn sm" data-act="calPrev" aria-label="Previous month">‹</button><button class="btn sm" data-act="calNext" aria-label="Next month" ${ui.calMonth >= curMonth() ? 'disabled' : ''}>›</button></div></div>
-        ${calendar(ui.calMonth, vset, wk)}<div class="cal-key"><span><i class="k-hit"></i>Checked in</span><span><i class="k-full"></i>Workout done</span><span><i class="k-part"></i>Part done</span></div><div class="meta">${D.visits.filter(v => mKey(v.visit_date) === ui.calMonth).length} visits and ${wkMonth} workout day${wkMonth === 1 ? '' : 's'} this month.</div></section>
-      <section class="panel"><div class="panel-head"><h2>Weight progress</h2><span class="meta">${wpts.length} record${wpts.length === 1 ? '' : 's'}</span></div>
-        ${wpts.length > 1 ? lineChart(wpts) : '<div class="empty">Your coach records your weight at check-ups. Once there are two readings, your progress line appears here.</div>'}</section>
-    </div>
-
-`,
+    calendar: `<section class="panel"><div class="panel-head"><h2>${esc(fmtMonth(ui.calMonth))}</h2><div class="actions"><button class="btn sm" data-act="calPrev" aria-label="Previous month">‹</button><button class="btn sm" data-act="calNext" aria-label="Next month" ${ui.calMonth >= curMonth() ? 'disabled' : ''}>›</button></div></div>
+        ${calendar(ui.calMonth, vset, wk)}<div class="cal-key"><span><i class="k-hit"></i>Checked in</span><span><i class="k-full"></i>Workout done</span><span><i class="k-part"></i>Part done</span></div><div class="meta">${D.visits.filter(v => mKey(v.visit_date) === ui.calMonth).length} visits and ${wkMonth} workout day${wkMonth === 1 ? '' : 's'} this month.</div></section>`,
+    weight: `<section class="panel"><div class="panel-head"><h2>Weight recorded at the gym</h2><span class="meta">${wpts.length} record${wpts.length === 1 ? '' : 's'}</span></div>
+        ${wpts.length > 1 ? lineChart(wpts) : '<div class="empty">Your coach records your weight at check-ups. Once there are two readings, your progress line appears here.</div>'}</section>`,
     offers: `    ${D.mine.length ? `<section class="panel" style="border-color:var(--accent);background:linear-gradient(135deg,#2A1C14,var(--surface) 60%)"><div class="panel-head"><h2>🎁 Your personal renewal offer</h2><span class="meta">just for you</span></div><div class="mp-offers">${D.mine.map(o => `<article class="mp-offer"><h3>${esc(o.title)}</h3>${o.details ? `<p>${esc(o.details)}</p>` : ''}${o.valid_until ? `<small>Valid till ${esc(fmtDate(o.valid_until))}</small>` : ''}${o.created_by_name ? `<p style="margin-top:8px">From ${esc(o.created_by_name)}, ${esc(D.settings.gymName)}</p>` : ''}</article>`).join('')}</div>${wa ? `<div class="actions"><a class="btn primary" href="${wa.replace(encodeURIComponent("I'd like to renew my membership."), encodeURIComponent("I'd like to renew with my personal offer."))}" target="_blank" rel="noopener">Claim on WhatsApp</a></div>` : ''}</section>` : ''}
 
     ${D.offers.length ? `<section class="panel"><div class="panel-head"><h2>Offers for you</h2><span class="meta">ask at the front desk to claim</span></div><div class="mp-offers">${D.offers.map(o => `<article class="mp-offer">${o.tag ? `<b>${esc(o.tag)}</b>` : ''}<h3>${esc(o.title)}</h3>${o.details ? `<p>${esc(o.details)}</p>` : ''}${o.valid_until ? `<small>Valid till ${esc(fmtDate(o.valid_until))}</small>` : ''}</article>`).join('')}</div></section>` : ''}
@@ -266,17 +203,7 @@ ${D.mine.length || D.offers.length ? '' : '<section class="panel"><h2>Offers</h2
       <div class="meta">${esc(SITE.addressLines.join(', '))} · <span style="user-select:all">${esc(SITE.phone)}</span>${SITE.whatsapp ? ` · <a href="https://wa.me/${String(SITE.whatsapp).replace(/\D/g, '')}" target="_blank" rel="noopener">WhatsApp us</a>` : ''}</div></section>
 `,
   };
-  root.innerHTML = `<div class="mp">
-  <header class="mp-top"><div class="mp-in">
-    <a class="brand" href="/" style="text-decoration:none;color:inherit" aria-label="${esc(BRAND)} website">${TILE}<div class="wordmark"><b>JARIN</b><small>FITNESS STUDIO</small></div></a>
-    <div class="actions"><span class="meta mp-hi">Member portal</span><a class="btn sm" href="/">Website</a><button class="btn sm" data-act="signOut">Sign out</button></div>
-  </div></header>
-  <main class="mp-main" id="mpMain">
-    ${MP_VIEWS.map(([k]) => `<div class="mv" data-view="${k}" ${k === ui.view ? '' : 'hidden'}>${V[k]}</div>`).join('')}
-  </main>
-  ${railMenu()}${lensMenu()}
-</div>`;
-  mountLens();
+  renderApp(root, { D, me, session, ui, V, first, money, waUnlock, rerender: renderDashboard, toast, friendly });
 }
 
 /* ================= flow ================= */
@@ -321,6 +248,7 @@ document.addEventListener('click', async e => {
     const inv = invoiceData({ code: m.member_code, name: m.name, phone: m.phone, email: m.email, plan: m.plan, joinDate: m.join_date, expiryDate: m.expiry_date }, rows);
     if (!printInvoice(inv)) toast('Allow pop-ups to open your invoice.');
   }
+  if (act === 'trOpen') { ui.page = 'workouts'; ui.tab.workouts = 'plans'; ui.wpOpen = el.dataset.id; ui.wpDay = Number(el.dataset.day) || 0; renderDashboard(); const t = document.querySelector('.wp-detail'); if (t) t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); return; }
   if (act === 'wpOpen') { ui.wpOpen = ui.wpOpen === el.dataset.id ? null : el.dataset.id; ui.wpDay = 0; renderDashboard(); return; }
   if (act === 'wpDay') { ui.wpDay = Number(el.dataset.v); renderDashboard(); return; }
   if (act === 'wpTick') {
