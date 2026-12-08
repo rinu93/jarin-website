@@ -500,3 +500,32 @@ a{color:#D9A273}
   .wp-unlock{padding:16px}
 }
 @media (prefers-reduced-motion:reduce){.wp-card,.wp-ex,.wp-tick{transition:none}.wp-card:hover{transform:none}}
+
+/* ---------- Side rail (laptops): icons only; slides out with labels when the cursor arrives, page dims behind.
+   Same as the Employee Dashboard. Phones and tablets keep the glass menu button. ---------- */
+.rail{display:none}
+@media (min-width:1100px) and (hover:hover){
+  .rail{display:flex;flex-direction:column;justify-content:space-between;gap:10px;position:fixed;z-index:80;left:0;top:0;bottom:0;width:76px;padding:96px 12px 14px;overflow:hidden;
+    background:linear-gradient(90deg,rgba(11,9,8,.92),rgba(11,9,8,.72));border-right:1px solid rgba(255,238,224,.07);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    transition:width .45s cubic-bezier(.16,1,.3,1),box-shadow .45s}
+  .rail:hover,.rail:has(:focus-visible){width:268px;box-shadow:40px 0 80px -20px rgba(0,0,0,.85)}
+  .rail-list{display:flex;flex-direction:column;gap:4px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+  .rail-list::-webkit-scrollbar{display:none}
+  .rail a,.rail button{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:flex;align-items:center;gap:16px;height:44px;flex:none;padding:0 15px;border-radius:12px;white-space:nowrap;color:rgba(244,235,226,.62);font:600 14.5px/1 var(--body);transition:background .25s,color .25s}
+  .rail svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .rail span{opacity:0;translate:-10px 0;transition:opacity .25s,translate .45s cubic-bezier(.16,1,.3,1)}
+  .rail:hover span,.rail:has(:focus-visible) span{opacity:1;translate:0 0;transition-delay:.06s}
+  .rail a:hover,.rail button:hover,.rail a:focus-visible,.rail button:focus-visible{background:rgba(255,238,224,.07);color:#F4EBE2}
+  .rail :focus-visible{outline:2px solid #E8A272;outline-offset:-2px}
+  .rail [aria-current]{color:#E8A272;background:rgba(184,115,51,.14)}
+  .rail [aria-current]::before{content:"";position:absolute;left:-12px;top:11px;bottom:11px;width:3px;border-radius:0 3px 3px 0;background:#B87333}
+  .rail-foot{display:flex;flex-direction:column;gap:2px;padding-top:10px;border-top:1px solid rgba(255,238,224,.08)}
+  .rail .rail-out{color:#F0A397}
+  .rail .rail-out:hover{background:rgba(240,138,126,.12);color:#F8B9AF}
+  .mp{padding-left:76px}
+  .mp-main,.mp-top{transition:filter .45s}
+  .mp:has(.rail:hover) .mp-main,.mp:has(.rail:hover) .mp-top{filter:brightness(.45) blur(1px)}
+  .mp-top .actions .btn{display:none}
+  .lens-btn,.lens{display:none!important}
+}
+@media (prefers-reduced-motion:reduce){.rail,.rail span{transition:none!important}}

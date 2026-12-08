@@ -27,6 +27,19 @@ if (configured) supabase.from('site_content').select('value').eq('key', 'photo_r
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ease = 'cubic-bezier(.16,1,.3,1)';
 const MENU_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 10h7M8.5 14h7"/></svg>';
+// Laptops: an icon side menu that slides out with labels, like the Employee Dashboard. Phones keep the glass menu button.
+const RAIL_ICON = {
+  card: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 15.5c.6-1.4 1.7-2 3-2s2.4.6 3 2M14 10h4M14 13.5h3"/>',
+  progress: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
+  offers: '<path d="M3.5 12.5V4.5h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.5"/>',
+  payments: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 14.5h3"/>',
+  details: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  out: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/>',
+};
+const railIcon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${RAIL_ICON[k]}</svg>`;
+const railMenu = () => `<nav class="rail" id="mpRail" aria-label="Member portal sections"><div class="rail-list">${MP_VIEWS.map(([k, l]) => `<button type="button" data-view="${k}" ${k === ui.view ? 'aria-current="page"' : ''}>${railIcon(k)}<span>${esc(l)}</span></button>`).join('')}</div>
+  <div class="rail-foot"><a href="/">${railIcon('web')}<span>Website</span></a><button type="button" class="rail-out" data-act="signOut">${railIcon('out')}<span>Sign out</span></button></div></nav>`;
 const lensMenu = () => `<button class="lens-btn glass" id="lensBtn" type="button" aria-expanded="false" aria-controls="lensMenu">${MENU_ICON}<span>${esc((MP_VIEWS.find(v => v[0] === ui.view) || MP_VIEWS[0])[1])}</span></button>
   <nav class="lens" id="lensMenu" aria-label="Member portal"><img class="lens-peek" alt="" aria-hidden="true">
     <div class="lens-acct"><a class="la" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>Website</span></a><button class="la la-out" type="button" data-act="signOut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg><span>Sign out</span></button><button class="la-x" type="button" data-lens="close" aria-label="Close menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -43,8 +56,8 @@ function showView(k, x, y) {
   openLens(false);
   if (k === ui.view) return;
   const out = document.querySelector(`.mv[data-view="${ui.view}"]`), inn = document.querySelector(`.mv[data-view="${k}"]`); ui.view = k;
-  document.querySelectorAll('#lensMenu [data-view]').forEach(b => b.toggleAttribute('aria-current', b.dataset.view === k));
-  document.querySelectorAll('#lensMenu [aria-current]').forEach(b => b.setAttribute('aria-current', 'page'));
+  document.querySelectorAll('#lensMenu [data-view], #mpRail [data-view]').forEach(b => b.toggleAttribute('aria-current', b.dataset.view === k));
+  document.querySelectorAll('#lensMenu [aria-current], #mpRail [aria-current]').forEach(b => b.setAttribute('aria-current', 'page'));
   document.querySelector('#lensBtn span').textContent = v[1];
   backdrop.go(v[2], { mode: 'circle', x, y });
   const swap = () => {
@@ -59,7 +72,7 @@ function mountLens() {
   root.addEventListener('click', e => {
     if (e.target.closest('#lensBtn')) { openLens(!document.getElementById('lensMenu').classList.contains('open')); return; }
     if (e.target.closest('[data-lens="close"]')) { openLens(false); return; }
-    const b = e.target.closest('#lensMenu [data-view]'); if (b) { const r = b.getBoundingClientRect(); showView(b.dataset.view, e.clientX || r.left + 40, e.clientY || r.top + r.height / 2); }
+    const b = e.target.closest('#lensMenu [data-view], #mpRail [data-view]'); if (b) { const r = b.getBoundingClientRect(); showView(b.dataset.view, e.clientX || r.left + 40, e.clientY || r.top + r.height / 2); }
   });
   root.addEventListener('pointerover', e => { const b = e.target.closest('#lensMenu [data-view]'); if (b) peek(b.dataset.photo); });
   root.addEventListener('focusin', e => { const b = e.target.closest('#lensMenu [data-view]'); if (b) peek(b.dataset.photo); });
@@ -261,7 +274,7 @@ ${D.mine.length || D.offers.length ? '' : '<section class="panel"><h2>Offers</h2
   <main class="mp-main" id="mpMain">
     ${MP_VIEWS.map(([k]) => `<div class="mv" data-view="${k}" ${k === ui.view ? '' : 'hidden'}>${V[k]}</div>`).join('')}
   </main>
-  ${lensMenu()}
+  ${railMenu()}${lensMenu()}
 </div>`;
   mountLens();
 }
