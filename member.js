@@ -341,3 +341,7 @@ else {
   // live refresh when the front desk checks you in or records a payment
   supabase.channel('member-live').on('postgres_changes', { event: '*', schema: 'public', table: 'attendance' }, () => { if (me && me.member_id) loadData().then(render).catch(() => {}); }).subscribe();
 }
+
+// Login card motion: the logo tumbles while signing in, and flips once when another button on the card is pressed.
+document.addEventListener("submit", e => { const card = e.target.closest?.(".auth-card"); if (!card) return; card.classList.add("busy"); setTimeout(() => card.classList.remove("busy"), 2600); }, true);
+document.addEventListener("click", e => { const b = e.target.closest?.(".auth-card button:not([type=submit]), .auth-card a"); if (!b) return; const card = b.closest(".auth-card"); card.classList.remove("tap"); void card.offsetWidth; card.classList.add("tap"); setTimeout(() => card.classList.remove("tap"), 850); }, true);
