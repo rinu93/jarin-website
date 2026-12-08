@@ -7,6 +7,7 @@ import { showLoader } from './loader.js';
 import { createBackdrop } from './photos.js';
 import { mountReel } from './reel.js';
 import { DEFAULT_CONTENT } from './content.js';
+import { workoutsPanel, workoutDays, saveTick } from './workouts.js';
 import { SITE, DAYS, openStatus, fmtTime } from './site-config.js';
 import { esc, parse, today, addDays, addMonths, diffDays, mKey, curMonth, shiftMonth, fmtDate, fmtShort, fmtMonth, lineChart } from './lib.js';
 
@@ -14,12 +15,12 @@ const PLANS = { 'Monthly': 1, 'Quarterly': 3, 'Half-yearly': 6, 'Annual': 12 };
 const $ = s => document.querySelector(s);
 const root = $('#root');
 let session = null, me = null, recovery = false, sessionUser = null;
-const D = { member: null, payments: [], visits: [], history: [], offers: [], mine: [], settings: { currency: '₹', gymName: BRAND } };
+const D = { member: null, payments: [], visits: [], plans: [], logs: [], history: [], offers: [], mine: [], settings: { currency: '₹', gymName: BRAND } };
 const ui = { calMonth: curMonth(), view: 'card' };
 
 /* ================= design B: studio photos behind, one glass menu ================= */
 // [view, label, its own studio photo]
-const MP_VIEWS = [['card', 'My card', 'reception'], ['progress', 'Visits & progress', 'cardio'], ['offers', 'Offers', 'recovery'], ['payments', 'Payments', 'lockers'], ['details', 'Details & hours', 'floor']];
+const MP_VIEWS = [['card', 'My card', 'reception'], ['progress', 'Workouts & progress', 'cardio'], ['offers', 'Offers', 'recovery'], ['payments', 'Payments', 'lockers'], ['details', 'Details & hours', 'floor']];
 const backdrop = createBackdrop('member', { scrim: 'linear-gradient(90deg,rgba(11,9,8,.88),rgba(11,9,8,.7)),linear-gradient(0deg,rgba(11,9,8,.6),transparent 50%)' });
 backdrop.setConfig(DEFAULT_CONTENT);
 if (configured) supabase.from('site_content').select('value').eq('key', 'photo_reel').maybeSingle().then(({ data }) => { if (data) backdrop.setConfig({ photo_reel: data.value }); }, () => {});
@@ -140,7 +141,7 @@ function renderNewPassword() {
 async function q(p) { const { data, error } = await p; if (error) throw error; return data; }
 async function loadData() {
   const mid = me.member_id;
-  const [m, pays, vis, hist, offers, st, mine] = await Promise.all([
+  const [m, pays, vis, hist, offers, st, mine, plans, logs] = await Promise.all([
     q(supabase.from('members').select('*').eq('id', mid).maybeSingle()),
     q(supabase.from('payments').select('*').eq('member_id', mid).order('paid_on', { ascending: false })),
     q(supabase.from('attendance').select('visit_date,visit_time').eq('member_id', mid).gte('visit_date', addDays(today(), -400))),
@@ -148,7 +149,10 @@ async function loadData() {
     q(supabase.from('offers').select('title,details,tag,valid_until').order('created_at', { ascending: false })),
     q(supabase.from('settings').select('gym_name,currency').eq('id', 1).maybeSingle()),
     q(supabase.from('member_offers').select('title,details,valid_until,status,created_by_name').eq('member_id', mid).eq('status', 'active')),
+    q(supabase.rpc('member_workouts')).catch(() => []),
+    q(supabase.from('workout_logs').select('id,plan_id,day_no,done_on,items,total').eq('member_id', mid).gte('done_on', addDays(today(), -400))).catch(() => []),
   ]);
+  D.plans = plans || []; D.logs = logs || [];
   D.mine = mine.filter(o => !o.valid_until || o.valid_until >= today());
   D.member = m; D.payments = pays; D.visits = vis; D.history = hist; D.offers = offers;
   if (st) D.settings = { gymName: st.gym_name || BRAND, currency: st.currency || '₹' };
@@ -169,13 +173,14 @@ function ring(left, total) {
   const pct = total > 0 ? Math.max(0, Math.min(1, left / total)) : 0; const r = 52, c = 2 * Math.PI * r;
   return `<svg viewBox="0 0 130 130" class="ring" role="img" aria-label="${Math.max(left, 0)} days left"><circle cx="65" cy="65" r="${r}" fill="none" stroke="var(--surface-2)" stroke-width="10"/>${pct > 0 ? `<circle cx="65" cy="65" r="${r}" fill="none" stroke="url(#rg)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(c * pct).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 65 65)"/>` : ''}<defs><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#F2B58A"/><stop offset="1" stop-color="#C77B49"/></linearGradient></defs><text x="65" y="64" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="38" fill="var(--fg)">${Math.max(left, 0)}</text><text x="65" y="86" text-anchor="middle" font-size="11" letter-spacing="2" fill="var(--muted)">DAYS LEFT</text></svg>`;
 }
-function calendar(month, visitSet) {
+function calendar(month, visitSet, wk = new Map()) {
   const first = parse(month + '-01'); const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
   const lead = (first.getDay() + 6) % 7; let cells = '';
   for (let i = 0; i < lead; i++) cells += '<span class="cal-d empty"></span>';
   for (let d = 1; d <= days; d++) {
     const iso = `${month}-${String(d).padStart(2, '0')}`;
-    cells += `<span class="cal-d ${visitSet.has(iso) ? 'hit' : ''} ${iso === today() ? 'now' : ''}" title="${visitSet.has(iso) ? 'Visited' : ''}">${d}</span>`;
+    const w = wk.get(iso); const tip = [visitSet.has(iso) ? 'Checked in' : '', w === 'full' ? 'Workout done' : w ? 'Part of a workout done' : ''].filter(Boolean).join(' · ');
+    cells += `<span class="cal-d ${visitSet.has(iso) ? 'hit' : ''} ${w ? 'wk ' + w : ''} ${iso === today() ? 'now' : ''}" title="${tip}">${d}</span>`;
   }
   return `<div class="cal">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<span class="cal-h">${x}</span>`).join('')}${cells}</div>`;
 }
@@ -195,6 +200,8 @@ function renderDashboard() {
   const wa = SITE.whatsapp ? `https://wa.me/${String(SITE.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(`Hi ${D.settings.gymName}, I'd like to renew my membership. ID: ${m.member_code}, ${m.name}.`)}` : null;
   const os = openStatus(); const todayName = DAYS[(new Date().getDay() + 6) % 7];
   const lastVisit = D.visits.map(v => v.visit_date).sort().pop();
+  const wk = workoutDays(D.logs); const wkMonth = [...wk.keys()].filter(d => mKey(d) === ui.calMonth).length;
+  const waUnlock = SITE.whatsapp ? p => `https://wa.me/${String(SITE.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(`Hi ${D.settings.gymName}, I'd like to unlock the ${p.title} workout plan. ID: ${m.member_code}, ${m.name}.`)}` : null;
 
   const V = {
     card: `
@@ -222,9 +229,10 @@ function renderDashboard() {
     </div>
 
 `,
-    progress: `    <div class="grid2">
-      <section class="panel"><div class="panel-head"><h2>Visits · ${esc(fmtMonth(ui.calMonth))}</h2><div class="actions"><button class="btn sm" data-act="calPrev" aria-label="Previous month">‹</button><button class="btn sm" data-act="calNext" aria-label="Next month" ${ui.calMonth >= curMonth() ? 'disabled' : ''}>›</button></div></div>
-        ${calendar(ui.calMonth, vset)}<div class="meta">${D.visits.filter(v => mKey(v.visit_date) === ui.calMonth).length} visits this month. Highlighted days are when you checked in.</div></section>
+    progress: `    ${workoutsPanel({ plans: D.plans, logs: D.logs, ui, money, waUnlock })}
+    <div class="grid2">
+      <section class="panel"><div class="panel-head"><h2>Visits & workouts · ${esc(fmtMonth(ui.calMonth))}</h2><div class="actions"><button class="btn sm" data-act="calPrev" aria-label="Previous month">‹</button><button class="btn sm" data-act="calNext" aria-label="Next month" ${ui.calMonth >= curMonth() ? 'disabled' : ''}>›</button></div></div>
+        ${calendar(ui.calMonth, vset, wk)}<div class="cal-key"><span><i class="k-hit"></i>Checked in</span><span><i class="k-full"></i>Workout done</span><span><i class="k-part"></i>Part done</span></div><div class="meta">${D.visits.filter(v => mKey(v.visit_date) === ui.calMonth).length} visits and ${wkMonth} workout day${wkMonth === 1 ? '' : 's'} this month.</div></section>
       <section class="panel"><div class="panel-head"><h2>Weight progress</h2><span class="meta">${wpts.length} record${wpts.length === 1 ? '' : 's'}</span></div>
         ${wpts.length > 1 ? lineChart(wpts) : '<div class="empty">Your coach records your weight at check-ups. Once there are two readings, your progress line appears here.</div>'}</section>
     </div>
@@ -236,7 +244,7 @@ function renderDashboard() {
 
 ${D.mine.length || D.offers.length ? '' : '<section class="panel"><h2>Offers</h2><div class="empty">No offers right now. New seasonal and renewal offers appear here as soon as the gym adds them.</div></section>'}`,
     payments: `      <section class="panel"><h2>Payments</h2>
-        ${D.payments.length ? `<div class="tbl-wrap"><table><thead><tr><th>Date</th><th>For</th><th>Offer</th><th class="num">Amount</th><th>Invoice</th></tr></thead><tbody>${D.payments.map(p => `<tr><td>${esc(fmtDate(p.paid_on))}</td><td>${p.type === 'registration' ? 'Registration fee' : (p.type === 'new' ? 'Joining' : 'Renewal') + ' · ' + esc(p.plan || '')}</td><td>${esc(p.offer || '—')}</td><td class="num">${esc(money(p.amount))}</td><td>${p.invoice_no ? `<button class="btn sm" data-act="invoice" data-inv="${esc(p.invoice_no)}">${esc(p.invoice_no)}</button>` : '—'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No payments recorded.</div>'}</section>`,
+        ${D.payments.length ? `<div class="tbl-wrap"><table><thead><tr><th>Date</th><th>For</th><th>Offer</th><th class="num">Amount</th><th>Invoice</th></tr></thead><tbody>${D.payments.map(p => `<tr><td>${esc(fmtDate(p.paid_on))}</td><td>${p.type === 'registration' ? 'Registration fee' : (p.type === 'new' ? 'Joining' : p.type === 'workout_plan' ? 'Workout plan' : 'Renewal') + ' · ' + esc(p.plan || '')}</td><td>${esc(p.offer || '—')}</td><td class="num">${esc(money(p.amount))}</td><td>${p.invoice_no ? `<button class="btn sm" data-act="invoice" data-inv="${esc(p.invoice_no)}">${esc(p.invoice_no)}</button>` : '—'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No payments recorded.</div>'}</section>`,
     details: `      <section class="panel"><h2>My details</h2>
         <dl class="dl">${[['Membership ID', `<span class="mid">${esc(m.member_code)}</span>`], ['Phone', esc(m.phone || '—')], ['Email', esc(m.email || '—')], ['Height', m.height_cm ? esc(m.height_cm) + ' cm' : '—'], ['Goal', esc(m.goal || '—')], ['Trainer', esc(m.trainer || '—')], ['Joining offer', esc(m.offer || '—')]].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
         <div class="meta">Something wrong? Ask the front desk to update it.</div></section>
@@ -299,6 +307,17 @@ document.addEventListener('click', async e => {
     const m = D.member; const rows = D.payments.filter(p => p.invoice_no === el.dataset.inv);
     const inv = invoiceData({ code: m.member_code, name: m.name, phone: m.phone, email: m.email, plan: m.plan, joinDate: m.join_date, expiryDate: m.expiry_date }, rows);
     if (!printInvoice(inv)) toast('Allow pop-ups to open your invoice.');
+  }
+  if (act === 'wpOpen') { ui.wpOpen = ui.wpOpen === el.dataset.id ? null : el.dataset.id; ui.wpDay = 0; renderDashboard(); return; }
+  if (act === 'wpDay') { ui.wpDay = Number(el.dataset.v); renderDashboard(); return; }
+  if (act === 'wpTick') {
+    const t = { plan: el.dataset.plan, day: Number(el.dataset.day), i: Number(el.dataset.i), total: Number(el.dataset.total), on: el.checked };
+    el.closest('.wp-ex')?.classList.toggle('done', el.checked);
+    try { const r = await saveTick(supabase, D.member.id, D.logs, t); const k = `${t.plan}|${t.day}|${today()}`;
+      D.logs = D.logs.filter(l => `${l.plan_id}|${l.day_no}|${l.done_on}` !== k); if (r.row) D.logs.push(r.row);
+      const y = scrollY; renderDashboard(); scrollTo(0, y);
+    } catch (err) { el.checked = !el.checked; toast(friendly(err)); }
+    return;
   }
   if (act === 'calPrev') { ui.calMonth = shiftMonth(ui.calMonth, -1); renderDashboard(); }
   if (act === 'calNext') { ui.calMonth = shiftMonth(ui.calMonth, 1); renderDashboard(); }

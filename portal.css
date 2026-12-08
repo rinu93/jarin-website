@@ -421,3 +421,58 @@ a{color:#D9A273}
 .auth-reel.jm-host{width:auto;aspect-ratio:auto;margin:-4px auto 2px;-webkit-mask-image:none;mask-image:none}
 .auth-reel.jm-host .jm svg{width:118px}
 .auth-reel.jm-host .jm-word b{font-size:40px}
+
+/* ---------- Workout plans (Workouts & progress) ---------- */
+.wp-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.wp-card{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);transition:border-color .2s,transform .2s}
+.wp-card:hover{transform:translateY(-2px);border-color:rgba(239,168,119,.45)}
+.wp-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wp-card.on{border-color:var(--accent);background:linear-gradient(160deg,rgba(199,123,73,.18),var(--surface-2) 70%)}
+.wp-card b{font:700 18px/1.2 Outfit,system-ui,sans-serif;color:var(--fg)}
+.wp-card .chip{align-self:flex-start}
+.wp-lv{font-size:12px;font-weight:600;color:var(--accent)}
+.wp-card.lv-intermediate .wp-lv{color:#E8C27A}
+.wp-card.lv-intense .wp-lv{color:#E58A6B}
+.wp-detail{display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line);padding-top:14px}
+.wp-sum p{margin:0;color:var(--fg);line-height:1.55;max-width:72ch}
+.wp-days{display:flex;flex-wrap:wrap;gap:6px}
+.wp-days button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;font-size:13px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.wp-days button[aria-pressed=true]{background:var(--accent);color:#1A0F07;border-color:var(--accent);font-weight:600}
+.wp-days button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wp-day-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.wp-day-head b{font:700 17px Outfit,system-ui,sans-serif}
+.wp-note{font-size:13.5px;padding:9px 12px;border-left:3px solid var(--accent);background:rgba(199,123,73,.1);border-radius:0 8px 8px 0}
+.wp-list{display:flex;flex-direction:column;gap:8px}
+.wp-ex{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);cursor:pointer;transition:background .2s,border-color .2s}
+.wp-ex input{position:absolute;opacity:0;pointer-events:none}
+.wp-tick{width:24px;height:24px;border-radius:50%;border:2px solid var(--muted);display:grid;place-items:center;transition:all .2s}
+.wp-ex.done{border-color:rgba(111,207,151,.5);background:linear-gradient(90deg,rgba(111,207,151,.12),var(--surface-2) 60%)}
+.wp-ex.done .wp-tick{background:var(--good);border-color:var(--good)}
+.wp-ex.done .wp-tick::after{content:"";width:6px;height:11px;border:solid #10180F;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.wp-ex:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.wp-main{display:flex;flex-direction:column;gap:3px;min-width:0}
+.wp-main b{font-size:15px}
+.wp-how{font-size:13px;color:var(--muted);line-height:1.45}
+.wp-spec{display:flex;gap:16px;font-size:13.5px;font-weight:600;text-align:right}
+.wp-spec small{display:block;font-size:11px;font-weight:500;color:var(--muted)}
+.wp-locked{position:relative;border-radius:12px;overflow:hidden}
+.wp-blur{filter:blur(6px);opacity:.55;pointer-events:none;user-select:none;display:flex;flex-direction:column;gap:8px}
+.wp-ex.fake{cursor:default}
+.wp-unlock{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(420px,92%);display:flex;flex-direction:column;gap:8px;padding:18px 20px;border-radius:16px;text-align:center;align-items:center;background:rgba(20,15,12,.82);border:1px solid rgba(239,168,119,.4);backdrop-filter:blur(10px)}
+.wp-unlock b{display:block;font:700 17px Outfit,system-ui,sans-serif}
+.wp-unlock b svg{vertical-align:-2px;margin-right:4px}
+.wp-unlock .actions{justify-content:center;align-items:center}
+.cal-d.wk{position:relative}
+.cal-d.wk::after{content:"";position:absolute;inset:3px;border-radius:7px;border:2px solid var(--good);pointer-events:none}
+.cal-d.wk.part::after{border-style:dashed;border-color:rgba(111,207,151,.75)}
+.cal-key{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted)}
+.cal-key span{display:inline-flex;align-items:center;gap:6px}
+.cal-key i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.k-hit{background:linear-gradient(180deg,#EDAA7B,#C77B49)}
+.k-full{border:2px solid var(--good)}
+.k-part{border:2px dashed rgba(111,207,151,.75)}
+@media (max-width:640px){
+  .wp-ex{grid-template-columns:26px minmax(0,1fr)}
+  .wp-spec{grid-column:2;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,.7fr);text-align:left;gap:10px}
+}
+@media (prefers-reduced-motion:reduce){.wp-card,.wp-ex,.wp-tick{transition:none}.wp-card:hover{transform:none}}
