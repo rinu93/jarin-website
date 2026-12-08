@@ -1296,3 +1296,24 @@ html.has-bd main>section:not(.hero) :is(h2,.lede){text-shadow:0 2px 18px rgba(0,
 .fp-shots img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s ease,scale 1.2s cubic-bezier(.2,.7,.2,1);scale:1.04}
 .fp-shots img.on{opacity:1;scale:1}
 @media (prefers-reduced-motion:reduce){.fp-shots img{transition:none;scale:1}}
+
+/* ---------- Train your way: photo cards in the Health check style ----------
+   Same rounded glass card, photo with the icon chip, lift and photo zoom on hover.
+   Cards arrive one after another (stagger); each photo settles from a slight zoom as it scrolls in. */
+.train-list.tcards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;align-items:stretch}
+.tcards>.tcard{grid-column:span 2}
+.tcards>.tcard:nth-last-child(2):nth-child(3n+1),.tcards>.tcard:nth-last-child(1):nth-child(3n+2){grid-column:span 3}
+.tcard .hc-ph{aspect-ratio:16/9}
+.tcard .hc-body{gap:8px}
+.tcard .hc-body>.hc-ic{margin-bottom:6px}
+.tcard .hc-body>p{line-height:1.55}
+@supports (animation-timeline:view()){
+  @media (prefers-reduced-motion:no-preference){
+    .tcard .hc-ph img{animation:tcard-settle linear both;animation-timeline:view();animation-range:entry 0% cover 45%}
+    .tcard:hover .hc-ph img{animation:none;transform:scale(1.04)}
+  }
+}
+@keyframes tcard-settle{from{scale:1.14;filter:saturate(.5) brightness(.6)}to{scale:1;filter:saturate(.75) brightness(.85)}}
+@media (max-width:1080px){.train-list.tcards{grid-template-columns:repeat(2,minmax(0,1fr))}.tcards>.tcard,.tcards>.tcard:nth-last-child(2):nth-child(3n+1){grid-column:auto}.tcards>.tcard:last-child:nth-child(odd){grid-column:1/-1}.tcards>.tcard:last-child:nth-child(odd) .hc-ph{aspect-ratio:21/9}}
+@media (max-width:680px){.train-list.tcards{grid-template-columns:minmax(0,1fr)}.tcards>.tcard:last-child:nth-child(odd) .hc-ph{aspect-ratio:16/9}}
+@media (min-width:1081px){.tcards>.tcard:nth-last-child(2):nth-child(3n+1) .hc-ph,.tcards>.tcard:nth-last-child(1):nth-child(3n+2) .hc-ph{aspect-ratio:8/3}}

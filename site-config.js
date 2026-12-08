@@ -28,14 +28,14 @@ export const SITE = {
   hours: Object.fromEntries(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(d => [d, [['06:00', '22:30']]])),
   hoursNote: '',
 
-  // ---------- Services (icon: strength, cardio, hiit, pt, nutrition, functional, yoga, boxing, transformation, ladies) ----------
+  // ---------- Services (photo: an id from public/photos; icon: strength, cardio, hiit, pt, nutrition, functional, yoga, boxing, transformation, ladies) ----------
   // Training styles only: prices, personal training, diet and physio are managed as Website content.
   services: [
-    { icon: 'strength',       title: 'Strength Training',   text: 'Squat rack, Smith machine, Olympic bench and two full dumbbell racks. Learn to lift with perfect form.' },
-    { icon: 'cardio',         title: 'Cardio Zone',         text: 'Cult treadmills, spin bikes, an elliptical and a stairmill to build your engine.' },
-    { icon: 'hiit',           title: 'HIIT & Group Circuits', text: 'High-energy circuits that torch calories and build stamina, coached in small groups.' },
-    { icon: 'functional',     title: 'Functional Training', text: 'Dual-pulley functional trainer, kettlebells, medicine balls and battle ropes for real-world strength.' },
-    { icon: 'transformation', title: 'Body Transformation', text: '12-week programmes with check-ins, measurements and progress tracking.' },
+    { icon: 'strength',       photo: 'rack-row', title: 'Strength Training',   text: 'Squat rack, Smith machine, Olympic bench and two full dumbbell racks. Learn to lift with perfect form.' },
+    { icon: 'cardio',         photo: 'cardio-window', title: 'Cardio Zone',         text: 'Cult treadmills, spin bikes, an elliptical and a stairmill to build your engine.' },
+    { icon: 'hiit',           photo: 'battle-ropes', title: 'HIIT & Group Circuits', text: 'High-energy circuits that torch calories and build stamina, coached in small groups.' },
+    { icon: 'functional',     photo: 'functional-trainer', title: 'Functional Training', text: 'Dual-pulley functional trainer, kettlebells, medicine balls and battle ropes for real-world strength.' },
+    { icon: 'transformation', photo: 'tour-strength-top', title: 'Body Transformation', text: '12-week programmes with check-ins, measurements and progress tracking.' },
   ],                                              // ✏️ remove or edit any service
 
   // ---------- Equipment zones (art: treadmill, rack, dumbbells, kettlebell, bike, cable) ----------

@@ -1,6 +1,6 @@
 import './site.css';
 import { SITE, openStatus, waNumber, telNumber } from './site-config.js';
-import { contentFromRows, applyToSite, livePlans, perMonth, periodLabel, money as rupees, OFFER_KINDS, PAGE_PHOTOS } from './content.js';
+import { contentFromRows, applyToSite, livePlans, perMonth, periodLabel, money as rupees, OFFER_KINDS, PAGE_PHOTOS, GYM_PHOTOS } from './content.js';
 import { showLoader } from './loader.js';
 import { MARK, TILE, BRAND } from './brand.js';
 import { supabase, configured } from './supabase.js';
@@ -237,7 +237,9 @@ function trial() {
 
 const training = () => `<section id="training"><div class="wrap">
   <div class="sec-top"><div>${plates}<h2>Train your way</h2></div><p class="lede">From your first squat to your next personal best, our trainers plan the work and keep you accountable.</p></div>
-  <div class="train-list">${SITE.services.map(s => `<article class="tr"><div class="ic">${icon(s.icon)}</div><div><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></div></article>`).join('')}</div>
+  <div class="train-list tcards">${SITE.services.map(s => `<article class="hc glass tcard">
+    ${s.photo ? `<figure class="hc-ph"><img src="/photos/${s.photo}-sm.webp" srcset="/photos/${s.photo}-sm.webp 800w, /photos/${s.photo}.webp 1600w" sizes="(max-width:680px) 100vw, (max-width:1080px) 50vw, 33vw" alt="${esc(GYM_PHOTOS[s.photo] || s.title)}" loading="lazy" decoding="async"><span class="hc-ic">${icon(s.icon)}</span></figure>` : ''}
+    <div class="hc-body">${s.photo ? '' : `<span class="hc-ic">${icon(s.icon)}</span>`}<h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></div></article>`).join('')}</div>
 </div></section>`;
 
 function phone() {
