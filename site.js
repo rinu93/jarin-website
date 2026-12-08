@@ -11,6 +11,7 @@ import { floorSection, mountFloor } from './floorplan.js';
 import { flashlight, pour } from './effects.js';
 import { careersSection, mountCareers, loadJobs, jobsSummary } from './careers.js';
 import { spotsSection, busySection, mountExtras, barbellButton } from './extras.js';
+import { photoBand, faqSection, mountMotion } from './motion.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const plates = '<span class="plates" aria-hidden="true"><i></i><i></i><i></i></span>';
@@ -309,14 +310,14 @@ const footer = () => `<footer><div class="wrap">
 showLoader();
 document.getElementById('app').innerHTML = header() + '<main>'
   + pg('home', hero() + health() + marquee())
-  + pg('membership', plans() + benefits() + offers() + terms())
-  + pg('train', training() + equipment() + spotsSection(plates) + extras() + digital())
-  + pg('visit', trial() + visit() + busySection(plates) + careersSection(plates))
+  + pg('membership', plans() + photoBand('tour-strength', 'The strength floor, upstairs', '12% 50%') + benefits() + offers() + terms())
+  + pg('train', training() + photoBand('tour-hiit', 'HIIT turf and functional kit') + equipment() + spotsSection(plates) + extras() + digital())
+  + pg('visit', trial() + photoBand('tour-entrance-elevated', 'Find the lit steps on Main Road') + visit() + faqSection(C, SITE, rupees, plates) + busySection(plates) + careersSection(plates))
   + '</main>' + footer() + dock();
 const backdrop = createBackdrop('website');
 backdrop.setConfig(C);
 mountChat();
-marqueeFx(); scrollFx(); pointerFx(); mountFloor(); flashlight(); pour(); mountCareers({ phone: SITE.phone }); mountExtras({ supabase, configured, money: rupees });
+marqueeFx(); scrollFx(); pointerFx(); mountFloor(); flashlight(); pour(); mountCareers({ phone: SITE.phone }); mountMotion(); mountExtras({ supabase, configured, money: rupees });
 document.addEventListener('jfs:jobs', () => { const el = document.getElementById('hireChip'); if (el) el.outerHTML = hireChip(); SITE.jobs = jobsSummary(); });
 SITE.jobs = jobsSummary();
 loadJobs().catch(() => {});

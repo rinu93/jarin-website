@@ -547,7 +547,7 @@ footer{padding-block:64px calc(40px + env(safe-area-inset-bottom,0px));border-to
   @media (prefers-reduced-motion:no-preference){
     .sec-top h2,.trial h2,.digital h2{animation:jfs-title linear both;animation-timeline:view();animation-range:entry 0% entry 80%}
     .sec-top .lede{animation:jfs-soft linear both;animation-timeline:view();animation-range:entry 10% entry 90%}
-    .pstep,.plan,.offer,.ex,.eq,.tr,.box,.form,.ben-wrap,.dig-list li,.steps li{animation:jfs-card linear both;animation-timeline:view();animation-range:entry 5% cover 28%}
+    .pstep,.offer,.eq,.box,.form,.ben-wrap,.steps li{animation:jfs-card linear both;animation-timeline:view();animation-range:entry 5% cover 28%}
   }
 }
 @keyframes jfs-title{from{opacity:0;translate:0 40px}to{opacity:1;translate:0 0}}
@@ -1011,8 +1011,9 @@ html.has-bd:not([data-page=home]) .bd{--bd-scrim:linear-gradient(90deg,rgba(10,1
 /* three views of the JARIN building rotate on Home; keep each building on the right, sign in view */
 .bd img[data-id=exterior-front]{object-position:62% 45%}
 .bd img[data-id=exterior-high]:not([data-v="-p"]){object-position:72% 50%}
-@media (orientation:portrait){.bd img[data-id=exterior-front]{object-position:50% 50%}.bd img[data-id=exterior-high][data-v="-p"]{object-position:50% 25%}}
-html.has-bd[data-page=home] .bd img:is([data-id=exterior-front],[data-id=exterior-high]){filter:none}
+.bd img[data-id=exterior-dusk]:not([data-v="-p"]){object-position:85% 50%}
+@media (orientation:portrait){.bd img[data-id=exterior-front]{object-position:50% 50%}.bd img[data-id=exterior-high][data-v="-p"]{object-position:50% 25%}.bd img[data-id=exterior-dusk][data-v="-p"]{object-position:50% 0;transform-origin:50% 0}.bd img[data-id^=tour-][data-v="-p"]{object-position:50% 0;transform-origin:50% 0}}
+html.has-bd[data-page=home] .bd img:is([data-id=exterior-front],[data-id=exterior-high],[data-id=exterior-dusk]){filter:none}
 @media (min-width:881px){.bd img[data-id=exterior-front]{-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.28) 0%,rgba(0,0,0,.45) 30%,#000 62%);mask-image:linear-gradient(90deg,rgba(0,0,0,.28) 0%,rgba(0,0,0,.45) 30%,#000 62%)}}
 
 /* ---------- performance: tinted glass without live blur on every screen size ----------
@@ -1056,7 +1057,7 @@ footer{background:rgba(10,10,10,.9);-webkit-backdrop-filter:none;backdrop-filter
 .top.compact .logo .tile{width:48px;height:48px;border-radius:12px}.top.compact .logo .tile .mark{width:28px!important}
 @media (max-width:760px){.logo .tile{width:48px;height:48px;border-radius:12px}.logo .tile .mark{width:28px!important}.logo .wm b{font-size:25px}.logo .wm small{font-size:8.5px}.logo.glass{gap:11px}}
 
-/* ---------- "The floor": walkthrough video with a chapter for each space ---------- */
+/* ---------- "The floor": a tab for each space ---------- */
 .fp-vid{aspect-ratio:16/9;cursor:pointer}
 .fp-vid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#0c0a09}
 .fp-pp{position:absolute;right:14px;top:14px;z-index:2;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(201,138,85,.7);background:rgba(10,10,11,.72);color:#F7F3EC;cursor:pointer;transition:opacity .3s,transform .3s}
@@ -1110,7 +1111,7 @@ footer{background:rgba(10,10,10,.9);-webkit-backdrop-filter:none;backdrop-filter
 
 /* Membership and Visit open on wide wallpapers of the gym floor: a lighter veil lets the room show
    through. The cards stay solid enough to read, so text contrast does not change. */
-html.has-bd:is([data-page=membership],[data-page=visit]) .bd{--bd-scrim:linear-gradient(90deg,rgba(10,10,10,.84),rgba(12,12,13,.6) 55%,rgba(12,12,13,.48)),linear-gradient(0deg,rgba(10,10,10,.8),transparent 50%)}
+html.has-bd:is([data-page=membership],[data-page=visit],[data-page=train]) .bd{--bd-scrim:linear-gradient(90deg,rgba(10,10,10,.84),rgba(12,12,13,.6) 55%,rgba(12,12,13,.48)),linear-gradient(0deg,rgba(10,10,10,.8),transparent 50%)}
 html.has-bd .trial{background:linear-gradient(180deg,rgba(10,10,10,.2),rgba(10,10,10,.45))}
 
 /* =====================================================================
@@ -1199,3 +1200,99 @@ html.ptr-on,html.ptr-on body{overscroll-behavior-y:contain}
   .spot-fig .spot{opacity:1;transform:none;transition:none}
   .plan::after,.offer::after,.tr::after,.pstep::after,.btn-line::after{display:none}
 }
+
+/* ---------- Motion set: parallax photo bands, staggered cards, smooth questions ---------- */
+:root{interpolate-size:allow-keywords}
+.pband{max-width:var(--wrap);margin:8px auto 0;padding-left:var(--gut);padding-right:max(20px,env(safe-area-inset-right,0px))}
+.pband-in{position:relative;height:clamp(260px,52vh,520px);border-radius:28px;overflow:clip;border:1px solid var(--glass-rim);background:#14100d;box-shadow:0 30px 80px -40px rgba(0,0,0,.8)}
+.pband img{position:absolute;left:0;top:-14%;width:100%;height:128%;object-fit:cover;display:block}
+.pband figcaption{margin:12px 4px 0;color:var(--smoke);font-size:14px}
+@supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){
+  .pband img{animation:pband-move linear both;animation-timeline:view();animation-range:cover 0% cover 100%}
+  .pband-in{animation:pband-open linear both;animation-timeline:view();animation-range:entry 0% entry 70%}
+}}
+@keyframes pband-move{from{translate:0 -11%}to{translate:0 11%}}
+@keyframes pband-open{from{clip-path:inset(6% 4% round 40px);opacity:.4}to{clip-path:inset(0 round 28px);opacity:1}}
+@media (max-width:760px){.pband-in{height:clamp(220px,42vh,380px);border-radius:22px}}
+
+.stag:not(.in) > *{opacity:0}
+@media (prefers-reduced-motion:no-preference){
+  .stag.in > *{animation:stag-up .7s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0) * 90ms)}
+}
+@media (prefers-reduced-motion:reduce){.stag:not(.in) > *{opacity:1}}
+@keyframes stag-up{from{opacity:0;translate:0 28px;scale:.98}to{opacity:1;translate:0 0;scale:1}}
+
+.faq{display:flex;flex-direction:column;gap:10px;max-width:820px}
+.qa{border:1px solid var(--glass-rim);border-radius:20px;background:rgba(30,26,23,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:background .3s,border-color .3s}
+.qa[open]{background:rgba(42,34,28,.7);border-color:rgba(200,135,80,.35)}
+.qa summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 20px;min-height:44px;cursor:pointer;font-weight:600;font-size:17px}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary:focus-visible{outline:2px solid var(--cu);outline-offset:3px;border-radius:20px}
+.qa summary i{position:relative;flex:none;width:18px;height:18px}
+.qa summary i::before,.qa summary i::after{content:"";position:absolute;left:0;top:8px;width:18px;height:2px;border-radius:2px;background:var(--cu);transition:rotate .35s cubic-bezier(.2,.7,.2,1)}
+.qa summary i::after{rotate:90deg}
+.qa[open]:not(.closing) summary i::after{rotate:0deg}
+.qa-a{overflow:clip}
+.qa-a p{margin:0;padding:0 20px 20px;color:var(--smoke);line-height:1.6;max-width:68ch}
+.qa::details-content{block-size:0;overflow:clip;opacity:0;transition:block-size .4s cubic-bezier(.2,.7,.2,1),opacity .3s,content-visibility .4s allow-discrete}
+.qa[open]::details-content{block-size:auto;opacity:1}
+@media (prefers-reduced-motion:reduce){.qa::details-content,.qa summary i::before,.qa summary i::after{transition:none}}
+
+/* ---------- Frosted glass tiles: lift the section veils so the wallpaper reaches the tiles,
+   then let each tile carry its own warm frost. Light frost for glance-at tiles,
+   heavier frost where people read or type. ---------- */
+:root{
+  --frost-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .92 0 0 0 0 .85 0 0 0 .045 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --frost-blur:20px;--frost-blur-heavy:28px}
+html.has-bd main>section:not(.hero){background:transparent!important}
+html.has-bd .equipment,html.has-bd .mq{background:rgba(10,10,10,.22)!important}
+/* light frost */
+html.has-bd :is(.plan,.offer,.ex,.pstep,.hc,.job,.fact,.today,.qa,.fp-photo,.fp-kit li,.tr){
+  background:var(--frost-grain),linear-gradient(160deg,rgba(255,240,226,.11) 0%,rgba(255,240,226,.035) 42%,rgba(184,115,51,.07) 100%),rgba(22,17,14,.26)!important;
+  -webkit-backdrop-filter:blur(var(--frost-blur)) saturate(1.45) brightness(1.04)!important;backdrop-filter:blur(var(--frost-blur)) saturate(1.45) brightness(1.04)!important;
+  border:1px solid rgba(255,236,220,.14)!important;
+  box-shadow:inset 0 1px 0 rgba(255,246,236,.24),inset 0 -1px 0 rgba(222,170,125,.10),0 22px 44px -26px rgba(0,0,0,.85)!important}
+html.has-bd .fp-kit li{border-left:2px solid #B87333!important}
+/* heavier frost: forms, calculator, table, contact box */
+html.has-bd :is(.form,.bmi,.ben-wrap,.box,.status,.apply){
+  background:var(--frost-grain),linear-gradient(160deg,rgba(255,240,226,.08),rgba(255,240,226,.02) 45%,rgba(184,115,51,.06)),rgba(18,14,12,.5)!important;
+  -webkit-backdrop-filter:blur(var(--frost-blur-heavy)) saturate(1.3)!important;backdrop-filter:blur(var(--frost-blur-heavy)) saturate(1.3)!important;
+  border:1px solid rgba(255,236,220,.14)!important;
+  box-shadow:inset 0 1px 0 rgba(255,246,236,.2),0 26px 50px -28px rgba(0,0,0,.9)!important}
+html.has-bd .form :is(input,select,textarea),html.has-bd .bmi .unit{background:rgba(10,8,7,.55)!important;border-color:rgba(255,236,220,.14)!important}
+/* the most chosen plan: copper-tinted glass */
+html.has-bd .plan.pop{
+  background:var(--frost-grain),linear-gradient(160deg,rgba(235,190,150,.22),rgba(184,115,51,.14) 45%,rgba(22,17,14,.38))!important;
+  border-color:rgba(222,170,125,.55)!important;
+  box-shadow:inset 0 1px 0 rgba(255,246,236,.3),0 0 46px -14px rgba(184,115,51,.65),0 22px 44px -26px rgba(0,0,0,.85)!important}
+html.has-bd:is([data-page=membership],[data-page=visit],[data-page=train]) .bd{--bd-scrim:linear-gradient(90deg,rgba(10,10,10,.7),rgba(12,12,13,.48) 55%,rgba(12,12,13,.38)),linear-gradient(0deg,rgba(10,10,10,.72),transparent 50%)}
+/* section headings and intros keep a soft shadow so they read over any photo */
+html.has-bd main>section:not(.hero) :is(h2,.lede){text-shadow:0 2px 18px rgba(0,0,0,.75)}
+@media (max-width:760px){:root{--frost-blur:12px;--frost-blur-heavy:16px}}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  html.has-bd :is(.plan,.offer,.ex,.pstep,.hc,.job,.fact,.today,.qa,.fp-photo,.fp-kit li,.tr,.form,.bmi,.ben-wrap,.box,.status,.apply){
+    background:#1C1714!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  html.has-bd main>section:not(.hero){background:rgba(10,10,10,.8)!important}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  html.has-bd :is(.plan,.offer,.ex,.pstep,.hc,.job,.fact,.today,.qa,.fp-photo,.fp-kit li,.tr,.form,.bmi,.ben-wrap,.box,.status,.apply){background:rgba(22,17,14,.86)!important}}
+
+/* ---------- Iron Lock: the two half-barbells slide in from the edges of the tile and lock together
+   once when the page opens; hovering the logo plays it again. ---------- */
+@media (prefers-reduced-motion:no-preference){
+  .tile .mark{animation:none!important}
+  .tile .mark :is(.m1,.m2){transform-box:view-box!important;transform-origin:center!important}
+  .tile .mark .m1{animation:jfs-il-a .7s cubic-bezier(.2,.75,.25,1) .35s both!important}
+  .tile .mark .m2{animation:jfs-il-b .7s cubic-bezier(.2,.75,.25,1) .35s both!important}
+  :is(.logo,.brand):hover .tile .mark .m1{animation-name:jfs-il-a2!important;animation-delay:0s!important}
+  :is(.logo,.brand):hover .tile .mark .m2{animation-name:jfs-il-b2!important;animation-delay:0s!important}
+}
+@keyframes jfs-il-a{0%{transform:translateX(-240px);opacity:0}79%{transform:translateX(12px);opacity:1}100%{transform:none;opacity:1}}
+@keyframes jfs-il-b{0%{transform:translateX(240px);opacity:0}79%{transform:translateX(-12px);opacity:1}100%{transform:none;opacity:1}}
+@keyframes jfs-il-a2{0%{transform:translateX(-240px);opacity:0}79%{transform:translateX(12px);opacity:1}100%{transform:none;opacity:1}}
+@keyframes jfs-il-b2{0%{transform:translateX(240px);opacity:0}79%{transform:translateX(-12px);opacity:1}100%{transform:none;opacity:1}}
+
+/* ---------- The floor: one photo per space, crossfading as you change tabs ---------- */
+.fp-shots{aspect-ratio:16/10}
+.fp-shots img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s ease,scale 1.2s cubic-bezier(.2,.7,.2,1);scale:1.04}
+.fp-shots img.on{opacity:1;scale:1}
+@media (prefers-reduced-motion:reduce){.fp-shots img{transition:none;scale:1}}

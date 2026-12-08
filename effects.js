@@ -11,7 +11,7 @@ const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const CSS = `
 .torch{position:fixed;left:0;top:0;width:300vmax;height:300vmax;margin:-150vmax 0 0 -150vmax;z-index:-1;pointer-events:none;opacity:0;transition:opacity .9s ease;
   will-change:transform;contain:strict;
-  background:radial-gradient(circle 260px at 50% 50%,rgba(255,224,188,.14) 0,rgba(255,214,170,.06) 45px,rgba(10,10,10,0) 99px,rgba(10,10,10,.55) 187px,rgba(10,10,10,.82) 260px)}
+  background:radial-gradient(circle 260px at 50% 50%,rgba(255,224,188,.12) 0,rgba(255,214,170,.05) 70px,rgba(255,214,170,0) 220px)}
 html[data-page=home].torch-on .torch{opacity:1}
 html.pour .pour-me{opacity:0;clip-path:inset(0 0 100% 0 round 28px);transform:translateY(-26px) scaleY(1.04);transform-origin:top center}
 html.pour .pour-me.poured{opacity:1;clip-path:inset(0 0 0 0 round 0);transform:none;

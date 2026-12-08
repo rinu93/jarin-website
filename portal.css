@@ -355,3 +355,18 @@ a{color:#D9A273}
   100%{transform:translateY(5%) scale(1.06,.92)}}
 .brand.pill{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:2px 0!important;gap:12px}
 @media (max-width:760px){.brand .tile{width:48px;height:48px;border-radius:12px}.brand .tile .mark{width:28px!important}}
+
+/* ---------- Iron Lock: the two half-barbells slide in from the edges of the tile and lock together
+   once when the page opens; hovering the logo plays it again. ---------- */
+@media (prefers-reduced-motion:no-preference){
+  .tile .mark{animation:none!important}
+  .tile .mark :is(.m1,.m2){transform-box:view-box!important;transform-origin:center!important}
+  .tile .mark .m1{animation:jfs-il-a .7s cubic-bezier(.2,.75,.25,1) .35s both!important}
+  .tile .mark .m2{animation:jfs-il-b .7s cubic-bezier(.2,.75,.25,1) .35s both!important}
+  :is(.logo,.brand):hover .tile .mark .m1{animation-name:jfs-il-a2!important;animation-delay:0s!important}
+  :is(.logo,.brand):hover .tile .mark .m2{animation-name:jfs-il-b2!important;animation-delay:0s!important}
+}
+@keyframes jfs-il-a{0%{transform:translateX(-240px);opacity:0}79%{transform:translateX(12px);opacity:1}100%{transform:none;opacity:1}}
+@keyframes jfs-il-b{0%{transform:translateX(240px);opacity:0}79%{transform:translateX(-12px);opacity:1}100%{transform:none;opacity:1}}
+@keyframes jfs-il-a2{0%{transform:translateX(-240px);opacity:0}79%{transform:translateX(12px);opacity:1}100%{transform:none;opacity:1}}
+@keyframes jfs-il-b2{0%{transform:translateX(240px);opacity:0}79%{transform:translateX(-12px);opacity:1}100%{transform:none;opacity:1}}
