@@ -32,7 +32,7 @@ const img = (z, on) => `<img src="/photos/${PHOTO[z]}.webp" srcset="/photos/${PH
 
 export function floorSection(plates = '') {
   return `<section class="equipment floor" id="equipment"><div class="wrap">
-    <div class="sec-top"><div>${plates}<h2>The floor</h2></div><p class="lede">2,000 sq ft on the first floor, fully air-conditioned. Tap a space to see it and what's in it.</p></div>
+    <div class="sec-top"><div>${plates}<h2>The floor</h2></div><p class="lede">3,000 sq ft on the first floor, fully air-conditioned. Tap a space to see it and what's in it.</p></div>
     <div class="fp-tabs" role="tablist" aria-label="Spaces in the studio">${ORDER.map((z, i) => `<button role="tab" data-fz="${z}" aria-selected="${i === 0}">${esc(ZONES[z].name)}</button>`).join('')}</div>
     <div class="fp-grid">
       <div class="fp-media">

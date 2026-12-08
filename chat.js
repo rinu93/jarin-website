@@ -38,7 +38,7 @@ const ANSWERS = [
   { k: /(time|timing|hour|open|close|when)/i, a: () => hoursText() },
   { k: /(plan|fee|price|cost|charge|month|annual|quarter|rate|registration|kitna|evlo|ethra)/i, a: () => plansText() },
   { k: /(where|address|location|map|direction|reach|parking)/i, a: () => `${SITE.addressLines.join(', ')}${SITE.landmark ? ` (${SITE.landmark})` : ''}.\n${SITE.parking || ''}\nDirections: https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(SITE.mapQuery)}` },
-  { k: /(\bac\b|air[- ]?con|cool|condition)/i, a: () => `Yes, the whole 2,000 sq ft floor is air-conditioned.` },
+  { k: /(\bac\b|air[- ]?con|cool|condition)/i, a: () => `Yes, the whole 3,000 sq ft floor is air-conditioned.` },
   { k: /(offer|discount|deal|student|college|school|referral|refer|new year|pre-?opening)/i, a: () => offersText() },
   { k: /(ladies|women|female|girl)/i, a: () => 'Yes, we have a female trainer on the floor, and you can book her as your personal trainer.' },
   { k: /(trial|day pass|try)/i, a: () => { const f = (SITE.content || {}).fees || {}; return `A one-day trial pass is ${f.trialPass ? money(f.trialPass) : 'free'}. Say "call me" and a coach will fix a day with you.`; } },
