@@ -11,6 +11,9 @@ import { workoutsPanel } from './workouts.js';
 import { body, load, current, weekStart, streakWeeks, groupShare, todayProgress } from './training.js';
 import { animate } from './app-anim.js';
 import { fitCard, weekStats, afterFitCards } from './fitcard.js';
+import './neon.css';
+import { setWall } from './wall.js';
+import { mountTimer, startRest, restSeconds } from './timer.js';
 import { FOODS, findFood, MEALS, ACTIVITY, GOALS, targets, logBurn, sumFood, nutritionScore, sleepMinutes } from './nutrition.js';
 import { DEFS, rings, gauge, donut, bars, line, spark, mini, meter, heat } from './app-charts.js';
 
@@ -56,13 +59,14 @@ const TABS = {
   progress: [['overview', 'Overview'], ['calendar', 'Calendar']],
   membership: [['card', 'My card'], ['payments', 'Payments'], ['offers', 'Offers'], ['details', 'Details & hours']],
 };
-export const ACCENTS = [['bronze', '#C98A5B', 'Bronze'], ['copper', '#B9654A', 'Copper'], ['sand', '#C4A46F', 'Sand'], ['sage', '#8FA382', 'Sage'], ['steel', '#8399AA', 'Steel'], ['mauve', '#A28096', 'Mauve']];
+// Neon Glass colours (first is the default). Older saved choices such as bronze still work.
+export const ACCENTS = [['ember', '#F27A24', 'Ember'], ['flame', '#E8452C', 'Flame'], ['amber', '#F2B544', 'Amber'], ['lime', '#8BD649', 'Lime'], ['teal', '#3FC1B4', 'Teal'], ['sky', '#3A8FD9', 'Sky'], ['violet', '#7A5CF0', 'Violet'], ['bronze', '#C98A5B', 'Bronze']];
 export function applyAccent(name) {
   const a = ACCENTS.find(x => x[0] === name) || ACCENTS[0]; document.documentElement.style.setProperty('--acc', a[1]); document.documentElement.dataset.accent = a[0];
   try { localStorage.setItem('jarin-accent', a[0]); } catch { /* private mode */ }
   return a[0];
 }
-try { applyAccent(localStorage.getItem('jarin-accent') || 'bronze'); } catch { applyAccent('bronze'); }
+try { applyAccent(localStorage.getItem('jarin-accent') || 'ember'); } catch { applyAccent('ember'); }
 
 /* ---------------- data ---------------- */
 // Extra member data for the app. Each read falls back to empty so the portal still works if a table is missing.
@@ -274,7 +278,7 @@ function vWorkouts(S) {
       ${(() => { const so = c.log ? logBurn(c.log, c.plan, S.kg) : { kcal: 0, min: 0 }; const all = logBurn({ plan_id: c.plan.id, day_no: c.day, items: d.x.map((_, i) => i), total: n }, c.plan, S.kg);
         return `<div class="tw-burn"><span>${ic('check')}<b>${k}</b> of ${n} exercises done</span>${meter(k, n || 1)}<small>${ic('flame')}Estimated burn: about ${fmtN(so.kcal)} of ${fmtN(all.kcal)} kcal · ${so.min} of ${all.min} min</small></div>
         <p class="tw-key"><i class="k-lit"></i>Lit on the figure: planned exercises done<i class="k-todo"></i>Still to do</p>`; })()}
-      <ul class="tw">${d.x.map((x, i) => `<li class="${done.has(i) ? 'done' : ''}"><label><input type="checkbox" data-act="wpTick" data-plan="${esc(c.plan.id)}" data-day="${c.day}" data-i="${i}" data-total="${n}" ${done.has(i) ? 'checked' : ''}><span class="tw-n"><b>${esc(x.n)}</b><small>${esc(x.m || '')}</small></span><span class="tw-s">${esc(x.s)} × ${esc(x.r)}</span><span class="tw-c" aria-hidden="true">${ic('check')}</span></label></li>`).join('')}</ul>`;
+      <ul class="tw">${d.x.map((x, i) => `<li class="${done.has(i) ? 'done' : ''}"><label><input type="checkbox" data-act="wpTick" data-plan="${esc(c.plan.id)}" data-day="${c.day}" data-i="${i}" data-total="${n}" ${done.has(i) ? 'checked' : ''}><span class="tw-n"><b>${esc(x.n)}</b><small>${esc(x.m || '')}</small></span><span class="tw-s">${esc(x.s)} × ${esc(x.r)}</span><span class="tw-c" aria-hidden="true">${ic('check')}</span></label>${restSeconds(x.rest) ? `<button type="button" class="tw-rest" data-rest="${restSeconds(x.rest)}" data-for="${esc(x.n)}" aria-label="Start ${esc(x.rest)} rest after ${esc(x.n)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg>${esc(String(x.rest).replace(/\s*sec(onds?)?/i, 's'))}</button>` : ''}</li>`).join('')}</ul>`;
   } else todayCard = `${head("Today's workout")}${empty('Unlock a workout plan and today\'s session appears here, ready to tick off on the floor.', 'workouts', 'See plans', 'plans')}`;
   const plan = c && c.plan;
   const split = plan ? plan.days.map((d, i) => ({ t: d.t, done: C.D.logs.some(l => l.plan_id === plan.id && l.day_no === i && l.done_on >= S.ws), next: i === c.day })) : [];
@@ -510,7 +514,7 @@ export function renderApp(root, ctx) {
   root.innerHTML = `<div class="ja ${ui.collapsed ? 'collapsed' : ''} ${ui.drawer ? 'drawer' : ''}">${DEFS}${sidebar(S)}<div class="scrim" data-app="drawer"></div>
     <div class="ja-main">${topbar(S)}<main class="pg ${fresh ? 'enter' : ''}" id="pg" data-page="${ui.page}">${VIEWS[ui.page](S)}</main>
     <footer class="ja-f"><span>© ${new Date().getFullYear()} ${esc(BRAND)}</span><span>Calories, distance and sleep scores are estimates.</span></footer></div></div>`;
-  animate(root, fresh); afterFitCards(root);
+  animate(root, fresh); afterFitCards(root); setWall(ui.page); mountTimer();
 }
 
 /* ---------------- actions ---------------- */
@@ -532,6 +536,7 @@ document.addEventListener('click', async e => {
   if (!C) return;
   const ui = C.ui;
   if (ui.pm && !e.target.closest('.pm')) { ui.pm = false; rerender(); }
+  const rest = e.target.closest('[data-rest]'); if (rest) { startRest(Number(rest.dataset.rest), rest.dataset.for || ''); return; }
   const nav = e.target.closest('[data-nav]');
   if (nav) { e.preventDefault(); ui.page = nav.dataset.nav; if (nav.dataset.tab) ui.tab[ui.page] = nav.dataset.tab; if (nav.dataset.meal) ui.meal = nav.dataset.meal; ui.pm = false; ui.drawer = false; if (ui.page === 'nutrition' && nav.dataset.tab === 'log') ui.day = today(); C.rerender(); scrollTo(0, 0); document.getElementById('pg')?.focus?.({ preventScroll: true }); return; }
   const tab = e.target.closest('.tb-tabs [data-tab]'); if (tab) { ui.tab[ui.page] = tab.dataset.tab; C.rerender(); scrollTo(0, 0); return; }
