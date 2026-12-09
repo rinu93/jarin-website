@@ -61,14 +61,7 @@ export function load(plans, logs, since) {
 // Body render (AI-generated anatomy statue, front and back) with a traced muscle map on top.
 // Each region is [cx, cy, rx, ry] in the render's 1536×1024 pixel space; trained muscles glow in the member's accent colour.
 const REGIONS = {"shoulders":[[345,222,40,48],[592,222,40,48],[945,228,40,46],[1180,228,40,46]],"chest":[[420,255,52,36],[518,255,52,36]],"biceps":[[322,305,22,48],[615,305,22,48]],"triceps":[[922,312,22,50],[1203,312,22,50]],"forearms":[[296,415,19,60],[642,415,19,60],[893,425,19,60],[1233,425,19,60]],"core":[[469,335,40,72],[407,365,16,48],[531,365,16,48],[1062,385,36,34]],"back":[[1062,210,66,50],[1000,305,48,80],[1125,305,48,80]],"quads":[[412,560,46,105],[528,560,46,105]],"glutes":[[1015,458,44,48],[1110,458,44,48]],"hamstrings":[[1005,595,40,88],[1120,595,40,88]],"calves":[[397,765,27,78],[543,765,27,78],[995,765,33,75],[1133,765,33,75]]};
-// Weekly halo: one arc segment around each head per workout in the weekly goal; done workouts light up.
-// The render is 856×800 and the SVG viewBox is 1070×1000, so circles stay round. Heads sit at x 467 and 1064.
-function halo(week) {
-  const n = Math.max(1, Math.min(7, week.goal)); const gap = n > 1 ? 14 : 0; const r = 60; const at = (cx, a) => [cx + r * Math.cos(a * Math.PI / 180), 64 + r * Math.sin(a * Math.PI / 180)].map(v => v.toFixed(1)).join(' ');
-  return [467, 1064].map(cx => Array.from({ length: n }, (_, i) => { const a0 = -90 + i * 360 / n + gap / 2; const a1 = a0 + 360 / n - gap - (n === 1 ? 0.01 : 0);
-    return `<path pathLength="400" data-i="${i}" class="${i < week.done ? 'on' : ''}" d="M ${at(cx, a0)} A ${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${at(cx, a1)}"/>`; }).join('')).join('');
-}
-export function body(m, { today: td = null, tag = '', week = null } = {}) {
+export function body(m, { today: td = null, week = null } = {}) {
   const max = Math.max(1, ...Object.values(m));
   const glow = Object.entries(REGIONS).filter(([k]) => m[k]).map(([k, list]) => { const a = ((td ? 0.12 : 0.25) + (td ? 0.3 : 0.5) * m[k] / max).toFixed(2);
     return list.map(([cx, cy, rx, ry]) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill-opacity="${a}"/>`).join(''); }).join('');
@@ -76,16 +69,25 @@ export function body(m, { today: td = null, tag = '', week = null } = {}) {
   const live = td ? Object.entries(td.m).filter(([k]) => REGIONS[k]).map(([k, f]) => `<g data-m="${k}" data-f="${f}" class="${f >= 1 ? 'lit' : f > 0 ? 'part' : 'todo'}" style="--f:${f}"><g class="tm-glow">${ell(REGIONS[k])}</g>${f < 1 ? `<g class="tm-ring">${ell(REGIONS[k])}</g>` : ''}</g>`).join('') : '';
   const wkTxt = week && week.goal ? `${week.done} of ${week.goal} workout${week.goal === 1 ? '' : 's'} this week` : '';
   const label = td ? `Today's workout: ${td.k} of ${td.n} exercises done. Planned exercises completed for: ${Object.entries(td.m).filter(([, f]) => f >= 1).map(([k]) => k).join(', ') || 'no muscle group yet'}.${wkTxt ? ` ${wkTxt}.` : ''}` : 'Muscles you trained, front and back';
-  return `<figure class="tr-body${td ? ' tr-live' : ''}${td && td.p >= 1 ? ' is-done' : ''}" ${td ? `data-p="${td.p.toFixed(3)}" style="--p:${td.p.toFixed(3)}"` : ''}${wkTxt ? ` data-wk="${week.done}"` : ''} role="img" aria-label="${label}">
+  return `<figure class="tr-body${td ? ' tr-live' : ''}${td && td.p >= 1 ? ' is-done' : ''}" ${td ? `data-p="${td.p.toFixed(3)}" style="--p:${td.p.toFixed(3)}"` : ''} role="img" aria-label="${label}">
     <img src="/media/body/body.webp" alt="" width="856" height="800" loading="lazy" decoding="async">
     <svg class="tr-glow" viewBox="230 0 1070 1000" preserveAspectRatio="none" aria-hidden="true"><defs><radialGradient id="muG"><stop offset="0" style="stop-color:var(--acc-2);stop-opacity:.95"/><stop offset=".7" style="stop-color:var(--acc);stop-opacity:.55"/><stop offset="1" style="stop-color:var(--acc-3);stop-opacity:0"/></radialGradient>
       <radialGradient id="muH"><stop offset="0" style="stop-color:#FFE0C2;stop-opacity:.85"/><stop offset=".5" style="stop-color:var(--acc-2);stop-opacity:.6"/><stop offset="1" style="stop-color:var(--acc);stop-opacity:0"/></radialGradient>
       <filter id="muB" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter></defs><g fill="url(#muG)" filter="url(#muB)">${glow}</g></svg>
-    ${td ? `<div class="tr-fill" aria-hidden="true"></div><div class="tr-line" aria-hidden="true"></div><svg class="tr-today" viewBox="230 0 1070 1000" preserveAspectRatio="none" aria-hidden="true">${live}</svg>` : ''}
-    ${wkTxt ? `<svg class="tr-halo" viewBox="230 0 1070 1000" preserveAspectRatio="none" aria-hidden="true">${halo(week)}</svg>` : ''}
-    ${tag ? `<span class="tr-tag">${tag}</span>` : ''}
-    ${wkTxt ? `<span class="tr-wk" aria-hidden="true">${wkTxt}</span>` : ''}
+    ${td ? `<svg class="tr-today" viewBox="230 0 1070 1000" preserveAspectRatio="none" aria-hidden="true">${live}</svg>` : ''}
     <figcaption><span>Front</span><span>Back</span></figcaption></figure>`;
+}
+
+// Completion, kept beside the figure rather than on it: a ring for today's exercises and one bar segment per
+// workout in the weekly goal. app-anim.js grows the ring and lights new segments from their last shown values.
+export function progress(td, week) {
+  if (!td) return '';
+  const p = Math.max(0, Math.min(1, td.p)); const n = week && week.goal ? Math.max(1, Math.min(7, week.goal)) : 0;
+  const r = 26; const L = (2 * Math.PI * r).toFixed(2);
+  return `<div class="tp${p >= 1 ? ' is-done' : ''}" data-p="${p.toFixed(3)}" style="--p:${p.toFixed(3)};--L:${L}">
+    <div class="tp-ring" role="img" aria-label="Today's workout ${Math.round(p * 100)}% done"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="tp-t" cx="32" cy="32" r="${r}"/><circle class="tp-a" cx="32" cy="32" r="${r}" pathLength="${L}" stroke-dasharray="${L}"/></svg><b>${Math.round(p * 100)}<small>%</small></b></div>
+    <div class="tp-x"><b>${p >= 1 ? 'Workout complete' : "Today's workout"}</b><small>${td.k} of ${td.n} exercises done</small>
+    ${n ? `<div class="tp-wk" data-wk="${week.done}" aria-label="${week.done} of ${week.goal} workouts this week">${Array.from({ length: n }, (_, i) => `<i data-i="${i}" class="${i < week.done ? 'on' : ''}"></i>`).join('')}</div><small>${week.done} of ${week.goal} workout${week.goal === 1 ? '' : 's'} this week</small>` : ''}</div></div>`;
 }
 
 // The plan the member is following: the unlocked plan they ticked most recently, else their first unlocked plan.

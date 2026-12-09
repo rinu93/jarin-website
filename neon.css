@@ -7,12 +7,15 @@
 /* wallpaper layer behind the app (see wall.js) */
 .ja-wall{display:none;position:fixed;inset:0;z-index:0;pointer-events:none;background:#000}
 body.in-app .ja-wall{display:block}
-.ja-wall i{position:absolute;inset:-2%;background:center/cover no-repeat;opacity:0;transform:scale(1.03);transition:opacity 1.1s ease,transform 8s ease-out;filter:saturate(1.15) contrast(1.05)}
+.ja-wall i{position:absolute;inset:-2%;background:var(--pos,center)/cover no-repeat;opacity:0;transform:scale(1.03);transition:opacity 1.1s ease,transform 8s ease-out;filter:saturate(1.1) contrast(1.05)}
+/* Wide screens: the portrait art stands at full height on the right and fades into the black page on its left. */
+@media (min-aspect-ratio:4/5){.ja-wall i{inset:0 0 0 auto;width:min(100vw,calc(100vh * 941 / 1672 * 1.7));background-position:right center;background-size:cover;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 38%);mask:linear-gradient(90deg,transparent,#000 38%)}}
 .ja-wall i.on{opacity:1;transform:scale(1)}
 .ja-wall b{position:absolute;inset:0;background:
   radial-gradient(900px 520px at 88% -10%,rgba(242,122,36,.22),transparent 60%),
   radial-gradient(800px 600px at -8% 108%,rgba(58,143,217,.24),transparent 60%),
-  linear-gradient(180deg,rgba(0,0,0,.5),rgba(0,0,0,.62) 45%,rgba(0,0,0,.74))}
+  linear-gradient(180deg,rgba(0,0,0,.38),rgba(0,0,0,.5) 45%,rgba(0,0,0,.66))}
 @media (prefers-reduced-motion:reduce){.ja-wall i{transition:none;transform:none}}
 
 /* shell */
@@ -95,7 +98,7 @@ body.in-app .tm{display:block}
 .tm-step button{width:30px;min-height:32px;padding:0}
 .tm-step b{min-width:30px;text-align:center;font:700 15px/1 "Outfit",system-ui,sans-serif}
 .tm-note{margin:0;text-align:center;font-size:12.5px;color:#B9B1AB}
-.tm-act{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:14px}
+.tm-act{display:grid;grid-template-columns:2fr;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:14px}
 .tm-go{min-height:48px;border-radius:14px;border:0;font:800 15px/1 "Outfit",system-ui,sans-serif!important;color:#0B0605!important;background:linear-gradient(100deg,color-mix(in oklab,var(--tc) 70%,#fff),var(--tc));box-shadow:0 10px 26px -10px var(--tc)}
 .tm-reset{min-height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:transparent;font-weight:600}
 .tm-reset:disabled{opacity:.4;cursor:default}
@@ -109,3 +112,46 @@ body.in-app .tm{display:block}
 @media (prefers-reduced-motion:reduce){.tm-arc{transition:none}.tm.fin .tm-fab{animation:none}}
 .ja .pm-acc div{flex-wrap:wrap;gap:8px}
 
+
+/* Breathing guide: sits beside the timer button while a session is active. */
+.br{--bc:var(--n-teal);position:fixed;z-index:69;right:calc(150px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:12px;
+  width:min(272px,calc(100vw - 172px));padding:7px 8px 7px 7px;border-radius:999px;color:#F6F1EC;font:500 13px/1.2 "Inter",system-ui,sans-serif;
+  background:rgba(10,10,13,.62);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 24px color-mix(in oklab,var(--bc) 22%,transparent);opacity:0;transform:translateY(10px);transition:opacity .4s ease,transform .4s ease,box-shadow .8s ease}
+.br.show{opacity:1;transform:none}
+.br[data-ph="out"]{--bc:var(--n-amber)}
+.br[data-ph="hold"]{--bc:var(--n-violet)}
+.br-orb{position:relative;flex:none;width:56px;height:56px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;display:grid;place-items:center;color:#fff}
+.br-orb svg{position:absolute;inset:0;width:100%;height:100%}
+.br-orb circle{fill:none;stroke-width:3;stroke-linecap:round}
+.br-trk{stroke:rgba(255,255,255,.1)}
+.br-arc{stroke:var(--bc);transition:stroke-dashoffset var(--ms,3s) linear,stroke .6s ease}
+.br-ball{position:absolute;inset:9px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fff8 0,color-mix(in oklab,var(--bc) 85%,#fff) 22%,var(--bc) 55%,color-mix(in oklab,var(--bc) 40%,#000) 100%);
+  box-shadow:0 0 18px color-mix(in oklab,var(--bc) 70%,transparent);transform:scale(.55);transition:transform var(--ms,3s) cubic-bezier(.45,0,.55,1),background .6s ease,box-shadow .6s ease}
+.br[data-ph="in"] .br-ball{transform:scale(1)}
+.br[data-ph="hold"] .br-ball{transition-duration:.4s}
+.br-n{position:relative;font:800 16px/1 "Outfit",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#0C0A09}
+.br-t{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.br-w{font:700 15px/1.1 "Outfit",system-ui,sans-serif;color:color-mix(in oklab,var(--bc) 55%,#fff)}
+.br-r{display:flex;align-items:baseline;gap:8px}
+.br-p{color:#B9B0A8;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.br-s{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums;color:#D9D1CA}
+.br-x{flex:none;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#CFC6BE;cursor:pointer;font-size:12px}
+.br-x:hover{background:rgba(255,255,255,.16)}
+.br-orb:focus-visible,.br-x:focus-visible,.tm-br:focus-visible{outline:2px solid var(--n-amber);outline-offset:2px}
+.tm-br{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;min-height:40px;border-radius:12px;border:1px solid rgba(63,193,180,.35);background:rgba(63,193,180,.08);color:#BFEDE7;font-weight:600}
+.tm-br svg{width:18px;height:18px;fill:none;stroke:var(--n-teal);stroke-width:2}
+@media (max-width:560px){ .br{right:auto;left:10px;width:calc(100vw - 168px);gap:8px} .br-orb{width:50px;height:50px} .br-x{width:28px;height:28px} .br-w{font-size:14px} .br-r{flex-direction:column;align-items:flex-start;gap:1px} .br-s{margin-left:0;font-size:11px} .br-p{font-size:11px} }
+@media (prefers-reduced-motion:reduce){ .br{transition:none} .br-ball{transition:background .6s ease;transform:scale(.8)!important} .br-arc{transition:none} }
+@media (prefers-reduced-transparency:reduce){ .br{background:#16120F;-webkit-backdrop-filter:none;backdrop-filter:none} }
+.tm-opt{display:flex;justify-content:flex-end;margin-top:8px}
+.tm-snd{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:transparent;font-size:12.5px;color:#CFC6BE}
+.tm-snd[aria-pressed="true"]{color:var(--n-amber);border-color:color-mix(in oklab,var(--n-amber) 45%,transparent)}
+
+/* Solid fallback (from the Neon Glass kit): where blur isn't available or the member asks for less transparency. */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .ja{--glass:rgba(22,18,16,.94);--glass-2:rgba(30,25,22,.96)} .tm-p,.tm-fab,.br{background:#16120F}
+}
+@media (prefers-reduced-transparency:reduce){
+  .ja{--glass:rgba(22,18,16,.94);--glass-2:rgba(30,25,22,.96)} .tm-p,.tm-fab{background:#16120F;-webkit-backdrop-filter:none;backdrop-filter:none}
+}

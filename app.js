@@ -8,11 +8,12 @@ import { BRAND, MARK } from './brand.js';
 import { SITE, DAYS } from './site-config.js';
 import { WORKOUT_LEVELS } from './content.js';
 import { workoutsPanel } from './workouts.js';
-import { body, load, current, weekStart, streakWeeks, groupShare, todayProgress } from './training.js';
+import { body, progress, load, current, weekStart, streakWeeks, groupShare, todayProgress } from './training.js';
 import { animate } from './app-anim.js';
 import { fitCard, weekStats, afterFitCards } from './fitcard.js';
 import './neon.css';
-import { setWall } from './wall.js';
+import { setWall, wallFor } from './wall.js';
+import { setSession } from './breath.js';
 import { mountTimer, startRest, restSeconds } from './timer.js';
 import { FOODS, findFood, MEALS, ACTIVITY, GOALS, targets, logBurn, sumFood, nutritionScore, sleepMinutes } from './nutrition.js';
 import { DEFS, rings, gauge, donut, bars, line, spark, mini, meter, heat } from './app-charts.js';
@@ -193,6 +194,12 @@ function stepsCard(S, i, span = 's5') {
     <div class="trio"><div><small>Distance</small><b>${(st * 0.00075).toFixed(1)} km</b></div><div><small>Active calories</small><b>${fmtN(st * 0.04)} kcal</b></div><div><small>This week</small><b>${fmtN(wk)}</b></div></div>
     <form class="inl" data-form="steps"><label class="sr" for="stepsIn">Steps today</label><input id="stepsIn" name="steps" type="number" min="0" max="100000" inputmode="numeric" placeholder="Steps from your phone" value="${st || ''}"><button class="btn-a sm" type="submit">Save steps</button></form>`, i);
 }
+// Words that describe a plan day, for picking its wallpaper and breathing rhythm: the title and focus,
+// or the exercises when the title says nothing about the kind of training.
+function workoutText(d) {
+  if (!d) return ''; const head = `${d.t || ''} ${d.f || ''}`;
+  return wallFor(head) ? head : (d.x || []).map(x => `${x.n} ${x.m || ''}`).join(' ');
+}
 function upcoming(S) {
   const c = S.cur; if (!c) return [];
   const open = d => (SITE.hours[DAYS[dow(d)]] || []).length > 0; const out = []; let day = c.day, d = S.t;
@@ -216,7 +223,7 @@ function vDashboard(S) {
   return `<div class="g">
     ${card('s6 hero', `<div class="hero-t"><span class="hi">${greet()}, ${esc(C.first)}</span><h2>Fitness overview <span class="hero-ic">${ic('activity')}</span></h2>
       <p>${trained ? 'You are doing great. Keep pushing your limits and stay consistent.' : 'Tick off a workout and the muscles you train light up on the body map.'}</p>
-      <div class="sts">${stat('flame', 'Burnt', fmtN(wkBurn), 'kcal', 'this week')}${stat('check', 'Visits', vm, '', 'this month')}${stat('membership', 'Membership', left == null ? '—' : Math.max(0, left), left == null ? '' : 'days', left == null ? 'no plan yet' : left < 0 ? 'ended' : 'left', left != null && left <= 7 ? 'warn' : '')}</div></div>${body(C7, { today: S.today, week: S.today && S.wk, tag: S.today ? `Today's workout ${Math.round(S.today.p * 100)}%` : '' })}`, 0)}
+      ${progress(S.today, S.wk)}<div class="sts">${stat('flame', 'Burnt', fmtN(wkBurn), 'kcal', 'this week')}${stat('check', 'Visits', vm, '', 'this month')}${stat('membership', 'Membership', left == null ? '—' : Math.max(0, left), left == null ? '' : 'days', left == null ? 'no plan yet' : left < 0 ? 'ended' : 'left', left != null && left <= 7 ? 'warn' : '')}</div></div>${body(C7, { today: S.today })}`, 0)}
     ${card('s3 k-act', `${head('Activity progress', pill('Today'))}<div class="ring-c">${rings([{ v: bt.kcal, of: S.goals.move, label: 'Move' }, { v: bt.min, of: S.goals.exercise, label: 'Exercise' }, { v: st, of: S.goals.steps, label: 'Steps' }], { size: 150 })}<span class="ring-mid">${ic('run')}</span></div>
       <ul class="leg3">${[['flame', 'Move', bt.kcal, S.goals.move, 'kcal'], ['timer', 'Exercise', bt.min, S.goals.exercise, 'min'], ['steps', 'Steps', st, S.goals.steps, '']].map(([i, l, v, of, u], k) => `<li class="a${k}"><span class="st-ic">${ic(i)}</span><span>${l}</span><b>${fmtN(v)}<small> / ${of >= 1000 ? fmtN(of / 1000) + 'k' : of}</small></b><small>${u || 'steps'}</small></li>`).join('')}</ul>`, 1)}
     ${macroCard(S, S.t, 2)}
@@ -288,7 +295,7 @@ function vWorkouts(S) {
   const recent = [...C.D.logs].sort((a, b) => b.done_on.localeCompare(a.done_on)).slice(0, 4);
   return `<div class="g">
     ${card('s6 hero hero-w', `<div class="hero-t"><span class="hi">Let's train, ${esc(C.first)}</span><h2>Workout plan <span class="hero-ic">${ic('workouts')}</span></h2><p>${plan ? esc(plan.title + (plan.summary ? '. ' + plan.summary : '')) : 'Stay consistent. Train smart. Build strength that lasts.'}</p>
-      <div class="sts">${stat('workouts', 'Workouts done', full, '', 'this month')}${stat('timer', 'Training time', hm(mins), '', 'this month')}${stat('check', 'Exercises', month.reduce((t, l) => t + l.items.length, 0), '', 'ticked this month')}</div></div>${S.today ? body(load(C.D.plans, C.D.logs, addDays(S.t, -6)), { today: S.today, week: S.wk, tag: S.today.p >= 1 ? 'Workout complete' : `${S.today.k} of ${S.today.n} done` }) : `<div class="hero-img"><img src="${photo(LEVEL_PHOTO[plan && plan.level] || 'dumbbell-row', false)}" alt="" loading="lazy"></div>`}`, 0)}
+      ${progress(S.today, S.wk)}<div class="sts">${stat('workouts', 'Workouts done', full, '', 'this month')}${stat('timer', 'Training time', hm(mins), '', 'this month')}${stat('check', 'Exercises', month.reduce((t, l) => t + l.items.length, 0), '', 'ticked this month')}</div></div>${S.today ? body(load(C.D.plans, C.D.logs, addDays(S.t, -6)), { today: S.today }) : `<div class="hero-img"><img src="${photo(LEVEL_PHOTO[plan && plan.level] || 'dumbbell-row', false)}" alt="" loading="lazy"></div>`}`, 0)}
     ${card('s6 k-tw', todayCard, 1)}
     ${muscleCard(S, 'me', 's12 k-fx', 2)}
     ${card('s3 k-split', `${head('Weekly split')}${split.length ? `<ul class="split">${split.map(x => `<li class="${x.done ? 'done' : ''} ${x.next ? 'next' : ''}"><i></i><span>${esc(x.t)}</span>${x.done ? ic('check') : x.next ? '<em>Next</em>' : ''}</li>`).join('')}</ul>` : empty('Your plan days appear here.')}`, 2)}
@@ -514,7 +521,9 @@ export function renderApp(root, ctx) {
   root.innerHTML = `<div class="ja ${ui.collapsed ? 'collapsed' : ''} ${ui.drawer ? 'drawer' : ''}">${DEFS}${sidebar(S)}<div class="scrim" data-app="drawer"></div>
     <div class="ja-main">${topbar(S)}<main class="pg ${fresh ? 'enter' : ''}" id="pg" data-page="${ui.page}">${VIEWS[ui.page](S)}</main>
     <footer class="ja-f"><span>© ${new Date().getFullYear()} ${esc(BRAND)}</span><span>Calories, distance and sleep scores are estimates.</span></footer></div></div>`;
-  animate(root, fresh); afterFitCards(root); setWall(ui.page); mountTimer();
+  const wt = S.cur ? workoutText(S.cur.plan.days[S.cur.day]) : '';
+  animate(root, fresh); afterFitCards(root); setWall(ui.page, wt); mountTimer();
+  setSession({ active: !!(S.cur && S.cur.log && S.today && S.today.p > 0 && S.today.p < 1), cardio: wallFor(wt) === 'cardio-conditioning' });
 }
 
 /* ---------------- actions ---------------- */

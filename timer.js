@@ -7,6 +7,7 @@ const COL = { rest: '#3FC1B4', stop: '#F2B544', work: '#F27A24', ease: '#3FC1B4'
 const R = 54; const CIRC = 2 * Math.PI * R;
 const S = { mode: 'rest', open: false, run: false, t0: 0, acc: 0, dur: 90, label: '', work: 40, rest: 20, rounds: 8, done: false, phase: '', pip: -1 };
 let el = null; let tick = null; let ac = null;
+let sound = true; try { sound = localStorage.getItem('jarin-timer-sound') !== 'off'; } catch { /* storage blocked */ }
 
 const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 const clock = ms => { const s = Math.floor(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
@@ -24,7 +25,7 @@ function now() {
 }
 
 function beep(f = 880, ms = 140, when = 0) {
-  if (!ac) return; const t = ac.currentTime + when; const o = ac.createOscillator(); const g = ac.createGain();
+  if (!ac || !sound) return; const t = ac.currentTime + when; const o = ac.createOscillator(); const g = ac.createGain();
   o.frequency.value = f; o.type = 'sine'; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000);
   o.connect(g).connect(ac.destination); o.start(t); o.stop(t + ms / 1000 + 0.02);
 }
@@ -65,7 +66,9 @@ function paint() {
   p.querySelector('.tm-body').innerHTML = `<div class="tm-tabs" role="group" aria-label="Timer type">${tabs.map(([k, l]) => `<button type="button" data-tm="mode" data-v="${k}" aria-pressed="${S.mode === k}">${l}</button>`).join('')}</div>
     <div class="tm-dial">${ring(R, 9, '')}<div><b class="tm-big">00:00</b><small class="tm-sub"></small></div></div>
     ${opts}
-    <div class="tm-act"><button type="button" class="tm-go" data-tm="go">${S.run ? 'Pause' : e && !S.done ? 'Resume' : 'Start'}</button><button type="button" class="tm-reset" data-tm="reset" ${!e && !S.done ? 'disabled' : ''}>Reset</button></div>`;
+    <div class="tm-act"><button type="button" class="tm-go" data-tm="go">${S.run ? 'Pause' : e && !S.done ? 'Resume' : 'Start'}</button><button type="button" class="tm-reset" data-tm="reset" ${!e && !S.done ? 'disabled' : ''}>Reset</button>${S.mode !== 'stop' && (S.run || e) && !S.done ? '<button type="button" class="tm-reset" data-tm="skip">Skip</button>' : ''}</div>
+    <div class="tm-opt"><button type="button" class="tm-snd" data-tm="sound" aria-pressed="${sound}">${sound ? 'Sound on' : 'Sound off'}</button></div>
+    <button type="button" class="tm-br" data-br="open"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="8.5" opacity=".45"/></svg>Breathing guide</button>`;
   draw();
 }
 
@@ -76,6 +79,9 @@ function go() {
   else { if (S.done) reset(); S.t0 = Date.now(); S.run = true; startTick(); say(S.mode === 'stop' ? 'Stopwatch started' : 'Timer started'); }
   paint();
 }
+
+// For the breathing guide: is a timer running, and is it a recovery moment (rest) or effort (stopwatch, work rounds)?
+export function timerInfo() { if (!S.run) return { run: false }; const n = now(); return { run: true, mode: S.mode, ease: S.mode === 'rest' || n.c === 'ease' }; }
 
 // Opens the timer on a rest countdown (from a workout's rest time) and starts it.
 export function startRest(seconds, label = '') {
@@ -100,6 +106,8 @@ export function mountTimer() {
     if (a === 'close') { S.open = false; paint(); el.querySelector('.tm-fab').focus(); return; }
     if (a === 'go') return go();
     if (a === 'reset') { reset(); say('Reset'); }
+    if (a === 'sound') { sound = !sound; try { localStorage.setItem('jarin-timer-sound', sound ? 'on' : 'off'); } catch { /* storage blocked */ } }
+    if (a === 'skip') { const n = now(); if (S.mode === 'rest') return finish('Rest skipped. Time for the next set.'); if (n.left > 0) { S.acc += n.left; loop(); } }
     if (a === 'mode' && b.dataset.v !== S.mode) { reset(); S.mode = b.dataset.v; S.label = ''; }
     if (a === 'pre') { reset(); S.dur = v; S.label = ''; }
     if (a === 'adj') { S.dur = Math.max(15, Math.min(600, S.dur + v)); if (S.done) reset(); }

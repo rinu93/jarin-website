@@ -66,21 +66,24 @@ export function animate(root, fresh) {
     const on = c.querySelectorAll('i.on'); const p = remember(key('cups', i), on.length); if (still || p == null) return;
     on.forEach((g, k) => { if (k >= p) { g.classList.add('pour'); g.style.animationDelay = `${(k - p) * 90}ms`; } });
   });
-  // Body figure: fills from the feet up with today's workout; a muscle lights up when its exercises are all done.
+  // Body figure: a muscle lights up when its exercises are all done; the whole figure sweeps once when the workout is finished.
   pg.querySelectorAll('.tr-body.tr-live').forEach((fig, i) => {
     const pNow = Number(fig.dataset.p || 0); const p0 = remember(key('fig', i), pNow);
     const groups = [...fig.querySelectorAll('.tr-today [data-m]')]; const done0 = prev.get(key('figm', i)) || {}; const doneNow = {};
     groups.forEach(g => { doneNow[g.dataset.m] = Number(g.dataset.f); });
     prev.set(key('figm', i), doneNow);
-    if (still) return;
-    fig.style.setProperty('--p', String(p0 ?? 0)); void fig.getBoundingClientRect();
-    requestAnimationFrame(() => fig.style.setProperty('--p', String(pNow)));
-    // Weekly halo: segments for workouts finished since the figure was last shown light up one after another.
-    const wk = Number(fig.dataset.wk); const wk0 = remember(key('wk', i), wk);
-    if (Number.isFinite(wk) && wk0 != null && wk > wk0) fig.querySelectorAll('.tr-halo path.on').forEach(s => { const n = Number(s.dataset.i); if (n >= wk0) { s.classList.add('ignite'); s.style.animationDelay = `${(n - wk0) * 160}ms`; } });
-    if (fresh) return;
+    if (still || fresh) return;
     groups.forEach(g => { const m = g.dataset.m; if (Number(g.dataset.f) > (done0[m] ?? 0)) g.classList.add('burst'); });
     if (pNow >= 1 && (p0 ?? 0) < 1) fig.classList.add('celebrate');
+  });
+  // Completion ring and weekly bar beside the figure: the ring grows from its last value, new week segments light up in turn.
+  pg.querySelectorAll('.tp').forEach((tp, i) => {
+    const pNow = Number(tp.dataset.p || 0); const p0 = remember(key('tp', i), pNow);
+    const bar = tp.querySelector('.tp-wk'); const wk = bar ? Number(bar.dataset.wk) : NaN; const wk0 = bar ? remember(key('tpw', i), wk) : null;
+    if (still) return;
+    tp.style.setProperty('--p', String(p0 ?? 0)); void tp.getBoundingClientRect();
+    requestAnimationFrame(() => tp.style.setProperty('--p', String(pNow)));
+    if (bar && wk0 != null && wk > wk0) bar.querySelectorAll('i.on').forEach(s => { const n = Number(s.dataset.i); if (n >= wk0) { s.classList.add('ignite'); s.style.animationDelay = `${(n - wk0) * 160}ms`; } });
   });
   // After an edit, totals that changed show the difference for a moment, such as "+210 kcal" or "+18 g protein".
   if (!fresh) pg.querySelectorAll('.dv[data-dv]').forEach((m, i) => {
