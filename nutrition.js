@@ -35,6 +35,25 @@ const F = [
   ['Bonda', '1 bonda', 150, 3, 18, 7, 's'], ['Murukku', '30 g', 150, 2.5, 18, 8, 's'], ['Marie biscuits', '2 biscuits', 60, 1, 10, 1.5, 's'],
   ['Payasam', '1 cup', 300, 6, 50, 9, 's'], ['Ice cream', '1 scoop', 140, 2.5, 16, 7, 's'], ['Chocolate bar', '40 g', 210, 3, 24, 12, 's'],
   ['Ghee', '1 tsp', 45, 0, 0, 5, 'x'], ['Coconut oil', '1 tsp', 40, 0, 0, 4.5, 'x'], ['Sugar', '1 tsp', 16, 0, 4, 0, 'x'],
+  // More everyday and gym foods
+  ['Neer dosa', '2 dosas', 140, 2, 30, 1, 'b'], ['Rava dosa', '1 dosa', 180, 4, 26, 7, 'b'], ['Set dosa', '2 dosas', 220, 5, 38, 5, 'b'],
+  ['Poha', '1 cup', 250, 5, 42, 7, 'b'], ['Aloo paratha', '1 paratha', 290, 6, 40, 12, 'b'], ['Muesli with milk', '1 bowl', 280, 10, 44, 7, 'b'],
+  ['Peanut butter toast', '1 slice', 165, 7, 15, 9, 'bs'], ['Egg sandwich', '1 sandwich', 280, 14, 28, 12, 'bp'], ['Puttu with kadala', '1 plate', 390, 13, 65, 8, 'b'],
+  ['Ghee rice', '1 cup', 330, 5, 45, 14, 'm'], ['Jeera rice', '1 cup', 240, 4, 42, 6, 'm'], ['Fried rice', '1 plate', 450, 10, 65, 16, 'm'],
+  ['Kerala meals (rice, sambar, sides)', '1 plate', 650, 16, 110, 15, 'm'], ['Moru curry', '1 cup', 90, 3, 7, 5, 'm'], ['Olan', '1 cup', 110, 2, 10, 7, 'm'],
+  ['Kootu curry', '1 cup', 180, 6, 22, 7, 'm'], ['Beef fry (Kerala)', '1 cup', 380, 32, 6, 25, 'mp'], ['Beef curry', '1 cup', 320, 28, 8, 19, 'mp'],
+  ['Chicken roast (Kerala)', '1 cup', 330, 28, 9, 20, 'mp'], ['Tandoori chicken', '2 pieces', 260, 32, 4, 12, 'mp'], ['Prawn curry', '1 cup', 220, 22, 7, 11, 'mp'],
+  ['Sardine fry (mathi)', '2 fish', 200, 18, 4, 12, 'mp'], ['Grilled fish', '100 g', 140, 24, 0, 4.5, 'mp'], ['Egg roast (Kerala)', '2 eggs', 280, 14, 10, 20, 'mp'],
+  ['Palak paneer', '1 cup', 280, 14, 10, 20, 'mp'], ['Dal tadka', '1 cup', 200, 10, 26, 6, 'mp'], ['Moong dal (sprouted, cooked)', '1 cup', 150, 11, 25, 1, 'mp'],
+  ['Chicken shawarma', '1 roll', 450, 26, 40, 20, 'm'], ['Porotta and beef', '1 plate', 750, 34, 72, 36, 'm'], ['Pizza', '1 slice', 285, 12, 36, 10, 's'],
+  ['Burger', '1 burger', 400, 18, 40, 18, 's'], ['French fries', '1 medium', 340, 4, 44, 16, 's'], ['Unniyappam', '2 pieces', 160, 2, 26, 5, 's'],
+  ['Ela ada', '1 piece', 150, 2, 28, 3.5, 's'], ['Kozhukattai', '2 pieces', 180, 3, 34, 4, 's'], ['Achappam', '3 pieces', 150, 2, 16, 9, 's'],
+  ['Protein bar', '1 bar', 200, 20, 20, 7, 'sp'], ['Mass gainer', '1 scoop', 380, 15, 70, 4, 'sp'], ['Chia seeds', '1 tbsp', 60, 2, 5, 4, 'sp'],
+  ['Mixed nuts', '30 g', 180, 5, 6, 16, 'sp'], ['Makhana (roasted)', '1 cup', 110, 3.5, 20, 1.5, 's'], ['Cashews', '10 cashews', 90, 3, 5, 7, 'sp'],
+  ['Pineapple', '1 cup', 82, 0.9, 22, 0.2, 'f'], ['Pomegranate', '1 cup', 145, 3, 33, 2, 'f'], ['Grapes', '1 cup', 105, 1, 27, 0.2, 'f'],
+  ['Jackfruit', '1 cup', 155, 2.8, 38, 1, 'f'], ['Chikoo (sapota)', '1 medium', 95, 0.5, 24, 1.3, 'f'], ['Banana shake', '1 glass', 230, 8, 38, 5, 'd'],
+  ['Mango lassi', '1 glass', 260, 7, 45, 6, 'd'], ['Sweet lassi', '1 glass', 210, 7, 34, 5, 'd'], ['Fresh orange juice', '1 glass', 110, 2, 26, 0.5, 'd'],
+  ['Soft drink (cola)', '1 can', 140, 0, 39, 0, 'd'], ['Horlicks with milk', '1 glass', 230, 10, 34, 6, 'd'], ['Green tea', '1 cup', 2, 0, 0, 0, 'd'],
 ];
 export const FOODS = F.map(([n, unit, kcal, p, c, f, tag]) => ({ n, unit, kcal, p, c, f, tag }));
 export const findFood = name => FOODS.find(x => x.n.toLowerCase() === String(name || '').trim().toLowerCase());

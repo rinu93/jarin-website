@@ -61,7 +61,7 @@ const TABS = {
   membership: [['card', 'My card'], ['payments', 'Payments'], ['offers', 'Offers'], ['details', 'Details & hours']],
 };
 // Neon Glass colours (first is the default). Older saved choices such as bronze still work.
-export const ACCENTS = [['ember', '#F27A24', 'Ember'], ['flame', '#E8452C', 'Flame'], ['amber', '#F2B544', 'Amber'], ['lime', '#8BD649', 'Lime'], ['teal', '#3FC1B4', 'Teal'], ['sky', '#3A8FD9', 'Sky'], ['violet', '#7A5CF0', 'Violet'], ['bronze', '#C98A5B', 'Bronze']];
+export const ACCENTS = [['ember', '#F27A24', 'Ember'], ['flame', '#E8452C', 'Flame'], ['amber', '#F2B544', 'Amber'], ['lime', '#8BD649', 'Lime'], ['teal', '#3FC1B4', 'Teal'], ['sky', '#3A8FD9', 'Sky'], ['violet', '#7A5CF0', 'Violet'], ['rose', '#FF4F9A', 'Rose'], ['bronze', '#C98A5B', 'Bronze']];
 export function applyAccent(name) {
   const a = ACCENTS.find(x => x[0] === name) || ACCENTS[0]; document.documentElement.style.setProperty('--acc', a[1]); document.documentElement.dataset.accent = a[0];
   try { localStorage.setItem('jarin-accent', a[0]); } catch { /* private mode */ }
@@ -322,6 +322,27 @@ function healthForm(S, compact = false) {
     <label>Own calorie target<input name="kcal_override" type="number" min="1000" max="6000" step="10" value="${esc(H.kcal_override || '')}" placeholder="Leave empty to use ours" inputmode="numeric"></label>`}
     <div class="w-all frm-f"><button class="btn-a" type="submit">Save profile</button><small>Height and weight recorded at the gym are used first.</small></div></form>`;
 }
+// BMI calculator: starts from the member's height and latest weight and recalculates as they type.
+// WHO adult bands; the note covers the lower cut-offs Indian guidance uses for South Asian adults.
+const BMI_BANDS = [[18.5, 'Underweight', 'under'], [25, 'Healthy', 'ok'], [30, 'Overweight', 'over'], [99, 'Obese', 'high']];
+function bmiOf(kg, cm) { if (!(kg > 20 && kg < 350 && cm >= 100 && cm <= 250)) return null; const v = kg / ((cm / 100) ** 2); const b = BMI_BANDS.find(([max]) => v < max); return { v: Math.round(v * 10) / 10, label: b[1], cls: b[2], lo: Math.round(18.5 * (cm / 100) ** 2), hi: Math.round(24.9 * (cm / 100) ** 2) }; }
+function bmiOut(r) {
+  if (!r) return '<p class="muted">Enter your height and weight to see your BMI.</p>';
+  const at = Math.max(0, Math.min(100, (r.v - 15) / 25 * 100));
+  return `<div class="bmi-top"><b class="bmi-v">${r.v}</b><span class="bmi-c ${r.cls}">${r.label}</span></div>
+    <div class="bmi-scale" role="img" aria-label="BMI ${r.v}, ${r.label}"><i class="z under"></i><i class="z ok"></i><i class="z over"></i><i class="z high"></i><em style="--at:${at.toFixed(1)}%"></em></div>
+    <div class="bmi-ax"><span>15</span><span>18.5</span><span>25</span><span>30</span><span>40</span></div>
+    <p>A healthy weight for your height is about <b>${r.lo}–${r.hi} kg</b>.</p>`;
+}
+function bmiCard(S) {
+  const cm = [S.m.height_cm, S.H.height_cm].map(Number).find(v => v >= 100 && v <= 250) || ''; const kg = S.kgKnown ? Math.round(S.kg * 10) / 10 : '';
+  return `<form class="bmi" data-bmi autocomplete="off" onsubmit="return false"><div class="bmi-in"><label>Height (cm)<input name="cm" type="number" min="100" max="250" step="0.5" inputmode="decimal" value="${cm}"></label>
+    <label>Weight (kg)<input name="kg" type="number" min="20" max="350" step="0.1" inputmode="decimal" value="${kg}"></label></div>
+    <div class="bmi-out" aria-live="polite">${bmiOut(bmiOf(Number(kg), Number(cm)))}</div>
+    <p class="muted bmi-note">BMI is a quick guide and doesn't tell muscle from fat, so strong members can read high. For South Asian adults, Indian guidelines treat 23 and over as overweight.</p></form>`;
+}
+document.addEventListener('input', e => { const f = e.target.closest('form[data-bmi]'); if (!f) return; f.querySelector('.bmi-out').innerHTML = bmiOut(bmiOf(Number(f.kg.value), Number(f.cm.value))); });
+
 function calcResult(S) {
   const T = S.T; if (!T.kcal) return `<div class="mt"><p>Add your ${esc(T.missing.join(', '))} to work out your daily target.</p></div>`;
   return `<div class="calc">
@@ -334,7 +355,7 @@ function vNutrition(S) {
   const tab = C.ui.tab.nutrition || 'overview'; const d = tab === 'log' ? C.ui.day : S.t; const T = S.T;
   const list = S.food(d); const s = sumFood(list); const water = Number(S.day(d).water_ml) || 0; const score = nutritionScore(list, water, T, S.goals.water);
   if (tab === 'calc') return `${pageHead('Calorie calculator', 'Your daily calorie and macro targets, from your body and your goal.')}
-    <div class="g">${card('s7', `${head('About you')}${healthForm(S, true)}`, 0)}${card('s5', `${head('Your targets')}${calcResult(S)}`, 1)}</div>`;
+    <div class="g">${card('s7', `${head('About you')}${healthForm(S, true)}`, 0)}${card('s5', `${head('Your targets')}${calcResult(S)}`, 1)}${card('s12 k-bmi', `${head('BMI calculator', '<small class="muted">body mass index</small>')}${bmiCard(S)}`, 2)}</div>`;
   if (tab === 'log') {
     const meals = MEALS.map(([k, l]) => { const rows = list.filter(f => f.meal === k); const t = sumFood(rows);
       return `<div class="fl-meal"><div class="fl-h"><b>${l}</b><span>${fmtN(t.kcal)} kcal</span></div>${rows.length ? `<ul>${rows.map(f => `<li><div><b>${esc(f.food)}</b><small>${esc(Number(f.qty))} × ${esc(f.unit || 'serving')}${f.eaten_at ? ' · ' + t12(f.eaten_at) : ''}</small></div><span>${fmtN(f.kcal)} kcal<small>P ${Math.round(f.protein)} · C ${Math.round(f.carbs)} · F ${Math.round(f.fat)}</small></span><button type="button" class="x" data-app="foodDel" data-id="${esc(f.id)}" aria-label="Remove ${esc(f.food)}">${ic('x')}</button></li>`).join('')}</ul>` : '<p class="muted">Nothing logged.</p>'}</div>`; }).join('');
@@ -345,6 +366,7 @@ function vNutrition(S) {
         <label>Meal<select name="meal">${MEALS.map(([k, l]) => `<option value="${k}" ${(C.ui.meal || mealNow) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label>Time<input name="eaten_at" type="time" value="${d === S.t ? nowTime() : ''}"></label>
         <label class="w-all">Food<input name="food" list="foodList" required maxlength="80" placeholder="Start typing: idli, chapati, fish curry…"></label>
+        <div class="w-all fa-row"><label class="fa-sw"><input type="checkbox" name="auto" ${autoFill() ? 'checked' : ''}><i aria-hidden="true"></i>Fill calories from the library</label><button type="button" class="lnk fa-reset" data-app="foodReset" hidden>Use library values</button></div>
         <datalist id="foodList">${FOODS.map(f => `<option value="${esc(f.n)}">${esc(f.unit)} · ${f.kcal} kcal</option>`).join('')}</datalist>
         <label>Servings<input name="qty" type="number" min="0.25" max="50" step="0.25" value="1" required inputmode="decimal"></label>
         <label>Serving<input name="unit" maxlength="30" placeholder="1 cup"></label>
@@ -352,7 +374,8 @@ function vNutrition(S) {
         <label>Protein (g)<input name="protein" type="number" min="0" max="500" step="0.1" value="0" inputmode="decimal"></label>
         <label>Carbs (g)<input name="carbs" type="number" min="0" max="800" step="0.1" value="0" inputmode="decimal"></label>
         <label>Fats (g)<input name="fat" type="number" min="0" max="400" step="0.1" value="0" inputmode="decimal"></label>
-        <div class="w-all frm-f"><button class="btn-a" type="submit">Add to ${d === S.t ? 'today' : esc(fmtShort(d))}</button><small>Values for listed foods are typical home portions. Change them if yours differ.</small></div></form>`, 0)}
+        <p class="w-all fa-tot" aria-live="polite"></p>
+        <div class="w-all frm-f"><button class="btn-a" type="submit">Add to ${d === S.t ? 'today' : esc(fmtShort(d))}</button><small>Library values are typical home portions. Change any number if yours differ.</small></div></form>`, 0)}
       ${card('s7 k-fl', `${head(`Day total ${fmtN(s.kcal)} kcal${dv('kcal', s.kcal, 'kcal')}`, T.kcal ? `<small class="muted">target ${fmtN(T.kcal)}</small>` : '')}<div class="fl-mac">${[['Protein', s.p, T.protein], ['Carbs', s.c, T.carbs], ['Fats', s.f, T.fat]].map(([l, v, of], i) => `<div><small>${l}</small><b>${Math.round(v)}<i> / ${of || '—'} g</i></b>${meter(v, of || 1, 's' + i)}</div>`).join('')}</div>${meals}`, 1)}
     </div>`;
   }
@@ -505,6 +528,7 @@ function vMembership() {
 function vSettings(S) {
   return `${pageHead('Settings', 'Your profile, goals and how the app looks.')}
   <div class="g">${card('s8', `${head('Profile and goals')}${healthForm(S)}`, 0)}
+    ${card('s12', `${head('Glass theme', '<small class="muted">saved on this device</small>')}<div class="gl-pick">${GLASS.map(([k, l, sub, sw, sg]) => `<button type="button" data-gl="${k}" style="--sw:${sw};--sg:${sg}" aria-pressed="${glass() === k}"><i></i><b>${l}</b><small>${sub}</small></button>`).join('')}</div>`, 3)}
     <div class="s4 col" style="--i:1">${card('', `${head('Accent colour')}<div class="acc-big">${ACCENTS.map(([k, hex, l]) => `<button type="button" data-acc="${k}" style="--c:${hex}" aria-pressed="${document.documentElement.dataset.accent === k}"><i></i>${l}</button>`).join('')}</div>`, 1)}
       ${card('', `${head('Account')}<dl class="calc-dl"><div><dt>Membership ID</dt><dd>${esc(S.m.member_code)}</dd></div><div><dt>Email</dt><dd>${esc(C.me.email || S.m.email || '—')}</dd></div></dl>${C.V.password || ''}<div class="row-b"><a class="btn-g" href="/">${ic('web')}Website</a><button type="button" class="btn-g" data-act="signOut">${ic('out')}Sign out</button></div>`, 2)}</div></div>`;
 }
@@ -520,13 +544,23 @@ function sexPicker() {
     <div class="sx-o">${opt('male', 'Male')}${opt('female', 'Female')}</div><small>You can change this any time in Settings.</small></div></div>`;
 }
 
+// Glass themes (styles in neon.css): frosted panels, glossy sheen, lightly neon borders, tinted background.
+const GLASS = [['ember', 'Ember', 'Orange fire, teal edge', 'linear-gradient(120deg,#F27A24,#F2B544,#3FC1B4,#3A8FD9)', '#F27A24'],
+  ['volt', 'Volt', 'Electric lime', 'linear-gradient(120deg,#C6F25B,#8BD649,#3FC1B4)', '#8BD649'],
+  ['blaze', 'Blaze', 'Red-hot intensity', 'linear-gradient(120deg,#FFC24A,#F27A24,#E8452C)', '#E8452C'],
+  ['aurora', 'Aurora', 'Teal into violet', 'linear-gradient(120deg,#5EE6D6,#3FC1B4,#7A5CF0)', '#7A5CF0'],
+  ['pulse', 'Pulse', 'Pink power', 'linear-gradient(120deg,#FF8A5B,#FF4F9A,#A05CF0)', '#FF4F9A'],
+  ['ice', 'Ice', 'Cool and clear', 'linear-gradient(120deg,#E6F6FF,#8CD2FF,#3A8FD9)', '#8CD2FF']];
+function glass(v) { try { if (v) localStorage.setItem('jarin-glass', v); const g = localStorage.getItem('jarin-glass'); return GLASS.some(x => x[0] === g) ? g : 'ember'; } catch { return v || 'ember'; } }
+function applyGlass(v) { const g = glass(v); if (g === 'ember') delete document.documentElement.dataset.glass; else document.documentElement.dataset.glass = g; return g; }
+
 /* ---------------- render ---------------- */
 let lastPage = null;
 export function renderApp(root, ctx) {
   C = ctx; const ui = C.ui;
   ui.page = ui.page || 'dashboard'; ui.tab = ui.tab || {}; ui.day = ui.day || today();
   const S = build(); S.today = S.cur ? todayProgress(S.cur.plan.days[S.cur.day], new Set(S.cur.log ? S.cur.log.items : [])) : null; S.wk = { done: S.week.filter(d => d <= S.t && S.fullDay(d)).length, goal: S.goals.days }; const fresh = lastPage !== `${ui.page}|${ui.tab[ui.page] || ''}`; lastPage = `${ui.page}|${ui.tab[ui.page] || ''}`;
-  document.body.classList.add('in-app');
+  document.body.classList.add('in-app'); applyGlass();
   root.innerHTML = `<div class="ja ${ui.collapsed ? 'collapsed' : ''} ${ui.drawer ? 'drawer' : ''}">${DEFS}${sidebar(S)}<div class="scrim" data-app="drawer"></div>
     <div class="ja-main">${topbar(S)}<main class="pg ${fresh ? 'enter' : ''}" id="pg" data-page="${ui.page}">${VIEWS[ui.page](S)}</main>
     <footer class="ja-f"><span>© ${new Date().getFullYear()} ${esc(BRAND)}</span><span>Calories, distance and sleep scores are estimates.</span></footer></div></div>${S.H.sex ? '' : sexPicker()}`;
@@ -558,6 +592,8 @@ document.addEventListener('click', async e => {
   const nav = e.target.closest('[data-nav]');
   if (nav) { e.preventDefault(); ui.page = nav.dataset.nav; if (nav.dataset.tab) ui.tab[ui.page] = nav.dataset.tab; if (nav.dataset.meal) ui.meal = nav.dataset.meal; ui.pm = false; ui.drawer = false; if (ui.page === 'nutrition' && nav.dataset.tab === 'log') ui.day = today(); C.rerender(); scrollTo(0, 0); document.getElementById('pg')?.focus?.({ preventScroll: true }); return; }
   const tab = e.target.closest('.tb-tabs [data-tab]'); if (tab) { ui.tab[ui.page] = tab.dataset.tab; C.rerender(); scrollTo(0, 0); return; }
+  // A theme also sets its matching accent (the member can still pick another accent afterwards).
+  const gl = e.target.closest("[data-gl]"); if (gl) { const g = applyGlass(gl.dataset.gl); const k = applyAccent({ ember: 'ember', volt: 'lime', blaze: 'flame', aurora: 'violet', pulse: 'rose', ice: 'sky' }[g]); rerender(); try { await saveHealth({ accent: k }); } catch { /* still applies on this device */ } return; }
   const acc = e.target.closest('[data-acc]');
   if (acc) { const k = applyAccent(acc.dataset.acc); rerender(); try { await saveHealth({ accent: k }); } catch { /* the colour still applies on this device */ } return; }
   const el = e.target.closest('[data-app]'); if (!el) return; const a = el.dataset.app;
@@ -566,6 +602,7 @@ document.addEventListener('click', async e => {
     if (a === 'drawer') { ui.drawer = !ui.drawer; rerender(); }
     if (a === 'pm') { ui.pm = !ui.pm; rerender(); }
     if (a === 'bodyForm') { ui.bodyForm = !ui.bodyForm; rerender(); }
+    if (a === 'foodReset') { const f = el.closest('form'); const x = findFood(f.dataset.lib); if (x) fillFood(f, x); }
     if (a === 'sex') { el.closest('.sx').querySelectorAll('button').forEach(b => { b.disabled = true; }); await saveHealth({ sex: el.dataset.v === 'female' ? 'female' : 'male' }); C.toast(el.dataset.v === 'female' ? 'Showing the female figure' : 'Showing the male figure'); rerender(); }
     if (a === 'day') { const n = addDays(ui.day, Number(el.dataset.v)); if (n <= today()) { ui.day = n; rerender(); } }
     if (a === 'water') { const d = today(); const cur = Number((C.D.x.daily.find(r => r.day === d) || {}).water_ml) || 0; el.disabled = true; await saveDaily(d, { water_ml: Math.max(0, Math.min(10000, cur + Number(el.dataset.v))) }); rerender(); }
@@ -578,10 +615,29 @@ async function addFood(r, day) {
   const { data, error } = await supabase.from('food_logs').insert(row).select().single(); if (error) throw error;
   C.D.x.food.push(data || row);
 }
-// Picking a food from the list fills in its serving and values.
+// Food form: with "Fill calories from the library" on, picking a food fills its serving, calories and macros;
+// the member can still change any number before adding. A filled field glows until edited; the total updates live.
+const FA = ['unit', 'kcal', 'protein', 'carbs', 'fat'];
+function autoFill(v) { try { if (v != null) localStorage.setItem('jarin-food-auto', v ? 'on' : 'off'); return localStorage.getItem('jarin-food-auto') !== 'off'; } catch { return v ?? true; } }
+function fillFood(f, x) { const val = { unit: x.unit, kcal: x.kcal, protein: x.p, carbs: x.c, fat: x.f }; FA.forEach(k => { f[k].value = val[k]; f[k].classList.add('fa-on'); }); f.dataset.lib = x.n; foodTotal(f); }
+function foodTotal(f) {
+  const q = num(f.qty.value) || 0; const k = num(f.kcal.value) || 0; const out = f.querySelector('.fa-tot'); const x = f.dataset.lib && findFood(f.dataset.lib);
+  const edited = x && FA.some(n => !f[n].classList.contains('fa-on'));
+  f.querySelector('.fa-reset').hidden = !(x && edited);
+  if (out) out.innerHTML = k ? `<b>${fmtN(Math.round(q * k))} kcal</b> for ${q} × ${esc(f.unit.value || 'serving')} · P ${Math.round(q * (num(f.protein.value) || 0))} g · C ${Math.round(q * (num(f.carbs.value) || 0))} g · F ${Math.round(q * (num(f.fat.value) || 0))} g${x ? (edited ? ' <em>· your numbers</em>' : ' <em>· from the library</em>') : ''}` : '';
+}
+function findFoodLoose(name) { const t = String(name || '').trim().toLowerCase(); if (t.length < 3) return null; return findFood(t) || FOODS.find(x => x.n.toLowerCase().startsWith(t)) || null; }
 document.addEventListener('input', e => {
-  const f = e.target.closest('form[data-form="food"]'); if (!f || e.target.name !== 'food') return; const x = findFood(e.target.value); if (!x) return;
-  f.unit.value = x.unit; f.kcal.value = x.kcal; f.protein.value = x.p; f.carbs.value = x.c; f.fat.value = x.f;
+  const f = e.target.closest('form[data-form="food"]'); if (!f) return; const n = e.target.name;
+  if (n === 'food') { const x = findFood(e.target.value); if (x && f.auto.checked) fillFood(f, x); else if (!x) { delete f.dataset.lib; FA.forEach(k => f[k].classList.remove('fa-on')); } foodTotal(f); return; }
+  if (FA.includes(n)) e.target.classList.remove('fa-on');
+  foodTotal(f);
+});
+document.addEventListener('change', e => {
+  const f = e.target.closest('form[data-form="food"]'); if (!f) return;
+  if (e.target.name === 'auto') { autoFill(e.target.checked); const x = findFood(f.food.value); if (e.target.checked && x) fillFood(f, x); return; }
+  // Leaving the food box with a partial name ("chapa") picks the first library match.
+  if (e.target.name === 'food' && f.auto.checked && !findFood(e.target.value)) { const x = findFoodLoose(e.target.value); if (x) { f.food.value = x.n; fillFood(f, x); } }
 });
 document.addEventListener('submit', async e => {
   const f = e.target.closest('form[data-form]'); if (!f || !C) return; e.preventDefault(); e.stopImmediatePropagation();

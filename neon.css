@@ -2,7 +2,27 @@
    with a thin multi-colour neon rim; charts use the studio's spectrum (ember, amber, teal, sky, lime). */
 :root{--n-flame:#E8452C;--n-ember:#F27A24;--n-amber:#F2B544;--n-lime:#8BD649;--n-teal:#3FC1B4;--n-sky:#3A8FD9;--n-violet:#7A5CF0;
   --glass:rgba(10,10,13,.5);--glass-2:rgba(18,18,22,.5);--rim:rgba(255,255,255,.1);
-  --neon-rim:linear-gradient(120deg,rgba(242,122,36,.55),rgba(242,181,68,.25) 30%,rgba(63,193,180,.25) 65%,rgba(58,143,217,.5))}
+  --neon-rim:linear-gradient(120deg,rgba(242,122,36,.55),rgba(242,181,68,.25) 30%,rgba(63,193,180,.25) 65%,rgba(58,143,217,.5));
+  --gloss:linear-gradient(165deg,rgba(255,255,255,.11),rgba(255,255,255,.035) 30%,rgba(255,255,255,0) 55%)}
+
+/* Glass themes (Settings): frosted, see-through panels with a glossy sheen and only the border lightly neon.
+   Each sets the border light, the button, the background tint and the heading gradient. */
+html[data-glass="volt"]{--glass:rgba(7,13,9,.5);--glass-2:rgba(7,13,9,.5);--g-rim-o:.72;--neon-rim:linear-gradient(120deg,rgba(139,214,73,.7),rgba(63,193,180,.3) 45%,rgba(139,214,73,.15) 70%,rgba(63,193,180,.6));
+  --g-btn:linear-gradient(100deg,#C6F25B,#8BD649 50%,#3FC1B4);--g-ink:#0B1405;--g-glow:rgba(139,214,73,.65);--g-t1:rgba(139,214,73,.16);--g-t2:rgba(63,193,180,.18);
+  --g-scrim-a:rgba(3,7,4,.58);--g-scrim-b:rgba(2,6,4,.72);--g-scrim-c:rgba(1,3,2,.84);--g-h1:linear-gradient(100deg,#fff 30%,#C6F25B 70%,#3FC1B4)}
+html[data-glass="aurora"]{--glass:rgba(9,8,18,.5);--glass-2:rgba(9,8,18,.5);--g-rim-o:.72;--neon-rim:linear-gradient(120deg,rgba(63,193,180,.65),rgba(122,92,240,.35) 45%,rgba(58,143,217,.2) 70%,rgba(122,92,240,.6));
+  --g-btn:linear-gradient(100deg,#5EE6D6,#3FC1B4 40%,#7A5CF0);--g-ink:#06101A;--g-glow:rgba(122,92,240,.6);--g-t1:rgba(122,92,240,.2);--g-t2:rgba(63,193,180,.18);
+  --g-scrim-a:rgba(5,4,12,.58);--g-scrim-b:rgba(4,3,10,.72);--g-scrim-c:rgba(2,2,6,.84);--g-h1:linear-gradient(100deg,#fff 30%,#5EE6D6 65%,#A08CFF)}
+html[data-glass="blaze"]{--glass:rgba(16,7,5,.5);--glass-2:rgba(16,7,5,.5);--g-rim-o:.72;--neon-rim:linear-gradient(120deg,rgba(232,69,44,.7),rgba(242,181,68,.3) 45%,rgba(232,69,44,.15) 70%,rgba(242,122,36,.6));
+  --g-btn:linear-gradient(100deg,#FFC24A,#F27A24 50%,#E8452C);--g-ink:#1A0602;--g-glow:rgba(232,69,44,.7);--g-t1:rgba(232,69,44,.22);--g-t2:rgba(242,181,68,.14);
+  --g-scrim-a:rgba(10,3,2,.58);--g-scrim-b:rgba(8,3,2,.72);--g-scrim-c:rgba(4,1,1,.84);--g-h1:linear-gradient(100deg,#fff 25%,#FFC24A 60%,#E8452C)}
+html[data-glass="ice"]{--g-rim-o:.72;--glass:rgba(20,28,38,.42);--glass-2:rgba(28,38,50,.42);--neon-rim:linear-gradient(120deg,rgba(140,210,255,.7),rgba(255,255,255,.3) 45%,rgba(58,143,217,.2) 70%,rgba(140,210,255,.6));
+  --gloss:linear-gradient(165deg,rgba(255,255,255,.16),rgba(255,255,255,.05) 30%,rgba(255,255,255,0) 55%);
+  --g-btn:linear-gradient(100deg,#E6F6FF,#8CD2FF 45%,#3A8FD9);--g-ink:#04111E;--g-glow:rgba(140,210,255,.6);--g-t1:rgba(140,210,255,.18);--g-t2:rgba(58,143,217,.2);
+  --g-scrim-a:rgba(3,6,10,.56);--g-scrim-b:rgba(2,5,9,.7);--g-scrim-c:rgba(1,3,6,.82);--g-h1:linear-gradient(100deg,#fff 35%,#BDE6FF 70%,#5AB0F0)}
+html[data-glass="pulse"]{--glass:rgba(15,6,12,.5);--glass-2:rgba(15,6,12,.5);--g-rim-o:.72;--neon-rim:linear-gradient(120deg,rgba(255,79,154,.7),rgba(122,92,240,.32) 45%,rgba(255,79,154,.15) 70%,rgba(242,122,36,.55));
+  --g-btn:linear-gradient(100deg,#FF8A5B,#FF4F9A 50%,#A05CF0);--g-ink:#1A0410;--g-glow:rgba(255,79,154,.65);--g-t1:rgba(255,79,154,.2);--g-t2:rgba(122,92,240,.18);
+  --g-scrim-a:rgba(10,3,8,.58);--g-scrim-b:rgba(8,2,7,.72);--g-scrim-c:rgba(4,1,4,.84);--g-h1:linear-gradient(100deg,#fff 25%,#FF8A5B 60%,#FF4F9A)}
 
 /* wallpaper layer behind the app (see wall.js) */
 .ja-wall{display:none;position:fixed;inset:0;z-index:0;pointer-events:none;background:#000}
@@ -14,9 +34,9 @@ body.in-app .ja-wall{display:block}
   -webkit-mask:linear-gradient(90deg,transparent,#000 38%);mask:linear-gradient(90deg,transparent,#000 38%)}}
 .ja-wall i.on{opacity:1;transform:scale(1)}
 .ja-wall b{position:absolute;inset:0;background:
-  radial-gradient(900px 520px at 88% -10%,rgba(242,122,36,.22),transparent 60%),
-  radial-gradient(800px 600px at -8% 108%,rgba(58,143,217,.24),transparent 60%),
-  linear-gradient(180deg,rgba(0,0,0,.38),rgba(0,0,0,.5) 45%,rgba(0,0,0,.66))}
+  radial-gradient(900px 520px at 88% -10%,var(--g-t1,rgba(242,122,36,.2)),transparent 60%),
+  radial-gradient(800px 600px at -8% 108%,var(--g-t2,rgba(58,143,217,.22)),transparent 60%),
+  linear-gradient(180deg,var(--g-scrim-a,rgba(6,4,3,.56)),var(--g-scrim-b,rgba(5,4,3,.7)) 45%,var(--g-scrim-c,rgba(3,2,2,.82)))}
 @media (prefers-reduced-motion:reduce){.ja-wall i{transition:none;transform:none}}
 
 /* shell */
@@ -32,18 +52,18 @@ body.in-app{background:#000}
 .ja .sb-streak{background:var(--glass);border-color:var(--rim)}
 
 /* frosted panels: 50% see-through with a neon rim */
-.ja .c,.ja .st,.ja .legacy .panel,.ja .legacy .kpi{background:var(--glass)!important;backdrop-filter:blur(20px) saturate(1.45);-webkit-backdrop-filter:blur(20px) saturate(1.45);border-color:var(--rim)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 24px 50px -30px rgba(0,0,0,.9)!important}
+.ja .c,.ja .st,.ja .legacy .panel,.ja .legacy .kpi{background:var(--gloss),linear-gradient(var(--glass),var(--glass))!important;backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);border-color:var(--rim)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(255,255,255,.03),0 0 22px -14px var(--g-glow,rgba(242,122,36,.6)),0 24px 50px -30px rgba(0,0,0,.9)!important}
 .ja .c{isolation:isolate}
 .ja .c>*{position:relative;z-index:1}
 .ja .c::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:var(--neon-rim);pointer-events:none;z-index:0;
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:.75}
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:var(--g-rim-o,.6)}
 .ja .tw label,.ja .fx-t{background:rgba(255,255,255,.04)!important;border-color:var(--rim)!important}
 .ja .btn-g{background:rgba(255,255,255,.06)!important}
-.ja .btn-a{background:linear-gradient(100deg,var(--n-amber),var(--n-ember) 55%,var(--n-flame))!important;color:#160802!important;box-shadow:0 10px 28px -10px rgba(242,122,36,.75)}
+.ja .btn-a{background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 52%),var(--g-btn,linear-gradient(100deg,var(--n-amber),var(--n-ember) 55%,var(--n-flame)))!important;color:var(--g-ink,#160802)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 28px -10px var(--g-glow,rgba(242,122,36,.75))}
 
 /* headings and numbers glow softly */
-.ja .ph h1{background:linear-gradient(100deg,#fff 30%,var(--n-amber) 70%,var(--n-ember));-webkit-background-clip:text;background-clip:text;color:transparent}
+.ja .ph h1{background:var(--g-h1,linear-gradient(100deg,#fff 30%,var(--n-amber) 70%,var(--n-ember)));-webkit-background-clip:text;background-clip:text;color:transparent}
 .ja .c-big{filter:drop-shadow(0 0 10px rgba(255,255,255,.12))}
 .ja .c-arc.a0,.ja .c-seg.s0{filter:drop-shadow(0 0 6px color-mix(in oklab,var(--acc) 70%,transparent))}
 .ja .c-arc.a1,.ja .c-seg.s1{filter:drop-shadow(0 0 6px rgba(242,181,68,.6))}
@@ -207,3 +227,50 @@ body.in-app .tm{display:block}
   .ja:has(.sb:hover) .ja-main{filter:brightness(.45) blur(1px)}
 }
 @media (min-width:861px) and (prefers-reduced-motion:reduce){ .ja>.sb,.sb span,.ja-main{transition:none!important} }
+
+/* Settings: glass theme picker */
+.gl-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.gl-pick button{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px;border-radius:16px;min-height:86px;text-align:left;
+  background:linear-gradient(165deg,rgba(255,255,255,.12),rgba(255,255,255,.02) 45%),rgba(12,12,16,.5);isolation:isolate}
+.gl-pick button::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:var(--sw);z-index:-1;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:.75}
+.gl-pick button i{width:34px;height:10px;border-radius:99px;background:var(--sw);box-shadow:0 0 12px -2px var(--sg)}
+.gl-pick button b{font-size:14px}
+.gl-pick button small{font-size:11.5px;color:var(--mut)}
+.gl-pick button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--sg),0 0 24px -6px var(--sg)}
+
+/* Food form: library autofill */
+.fa-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.fa-sw{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:10px;cursor:pointer;font-size:13px;color:var(--fg)}
+.fa-sw input{position:absolute;opacity:0;width:1px;height:1px}
+.fa-sw i{position:relative;width:38px;height:22px;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);transition:background .25s}
+.fa-sw i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
+.fa-sw input:checked+i{background:var(--n-teal)}
+.fa-sw input:checked+i::after{transform:translateX(16px)}
+.fa-sw input:focus-visible+i{outline:2px solid var(--acc);outline-offset:2px}
+.ja .frm input.fa-on{border-color:color-mix(in oklab,var(--n-teal) 60%,transparent)!important;box-shadow:0 0 0 3px rgba(63,193,180,.14)}
+.fa-tot{margin:0;font-size:13px;color:var(--mut);min-height:1.2em}
+.fa-tot b{color:var(--fg);font-size:15px}
+.fa-tot em{font-style:normal;color:var(--n-teal)}
+
+/* BMI calculator */
+.bmi{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px;align-items:start}
+.bmi-in{display:grid;gap:10px}
+.bmi-in label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mut)}
+.bmi-in input{padding:11px 12px;border-radius:12px;border:1px solid var(--edge-2);background:rgba(255,255,255,.05);color:var(--fg);font:600 16px var(--body)}
+.bmi-out{display:flex;flex-direction:column;gap:10px}
+.bmi-out p{margin:0;font-size:13.5px;color:#CFC6BE}
+.bmi-top{display:flex;align-items:baseline;gap:12px}
+.bmi-v{font:800 44px/1 var(--display);font-variant-numeric:tabular-nums}
+.bmi-c{padding:4px 10px;border-radius:99px;font-size:12.5px;font-weight:700}
+.bmi-c.under,.bmi-scale .under{background:#3A8FD9}
+.bmi-c.ok,.bmi-scale .ok{background:#8BD649}
+.bmi-c.over,.bmi-scale .over{background:#F2B544}
+.bmi-c.high,.bmi-scale .high{background:#E8452C}
+.bmi-c{color:#0B0A09}
+.bmi-scale{position:relative;display:grid;grid-template-columns:14% 26% 20% 40%;height:12px;border-radius:99px;overflow:visible}
+.bmi-scale i{opacity:.75}.bmi-scale i:first-child{border-radius:99px 0 0 99px}.bmi-scale i:nth-child(4){border-radius:0 99px 99px 0}
+.bmi-scale em{position:absolute;top:-5px;left:var(--at);width:4px;height:22px;margin-left:-2px;border-radius:3px;background:#fff;box-shadow:0 0 10px #fff;transition:left .5s cubic-bezier(.16,1,.3,1)}
+.bmi-ax{display:grid;grid-template-columns:14% 26% 20% 40% 0;font-size:10.5px;color:var(--mut-2)}
+.bmi-note{grid-column:1/-1;margin:0;font-size:12px}
+@media (max-width:700px){ .bmi{grid-template-columns:1fr} .bmi-in{grid-template-columns:1fr 1fr} }
