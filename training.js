@@ -19,6 +19,35 @@ export function musclesFor(day) {
   if (WHOLE.test(txt) || !out.size) Object.keys(MUSCLES).forEach(k => out.add(k));
   return out;
 }
+// Muscles one exercise works, from its name; falls back to the whole day's muscles. First match wins, so specific names come first.
+const EX = [
+  [/leg curl|romanian|\brdl\b|good morning|nordic/i, ['hamstrings', 'glutes']],
+  [/hip thrust|glute|bridge|kickback.*(glute|cable)|abduct/i, ['glutes']],
+  [/deadlift/i, ['hamstrings', 'glutes', 'back']],
+  [/calf|calves/i, ['calves']],
+  [/leg press|squat|lunge|step.?up|leg extension|wall sit|hack/i, ['quads', 'glutes']],
+  [/burpee|thruster|clean|swing|jumping jack|mountain climber/i, ['quads', 'shoulders', 'core']],
+  [/treadmill|run|jog|walk|cycl|bike|skipping|rope|stair|elliptical|rower/i, ['quads', 'calves']],
+  [/bench|chest|push.?up|fly|flye|pec|dip/i, ['chest', 'triceps']],
+  [/overhead|shoulder|military|lateral|front raise|rear delt|face pull|arnold|upright/i, ['shoulders']],
+  [/pull.?up|chin.?up|pulldown|lat |row|pullover|shrug|back extension|hyperext/i, ['back', 'biceps']],
+  [/tricep|pushdown|skull|close.?grip|kickback/i, ['triceps']],
+  [/curl/i, ['biceps', 'forearms']],
+  [/plank|crunch|sit.?up|leg raise|russian|\babs?\b|core|dead bug|bird dog|hollow|twist|v.?up/i, ['core']],
+  [/farmer|carry|wrist|grip/i, ['forearms']],
+];
+export function exerciseMuscles(x, day) {
+  for (const [re, list] of EX) if (re.test(x.n || '')) return new Set(list);
+  return musclesFor(day);
+}
+// Today's workout on the body: overall share done (p) and, per muscle it targets, the share of its exercises done.
+export function todayProgress(day, done) {
+  const tot = {}, got = {}; const n = day.x.length;
+  day.x.forEach((x, i) => { for (const k of exerciseMuscles(x, day)) { tot[k] = (tot[k] || 0) + 1; if (done.has(i)) got[k] = (got[k] || 0) + 1; } });
+  const m = {}; for (const k of Object.keys(tot)) m[k] = Math.round((got[k] || 0) / tot[k] * 100) / 100;
+  return { p: n ? day.x.filter((_, i) => done.has(i)).length / n : 0, k: day.x.filter((_, i) => done.has(i)).length, n, m, title: day.t };
+}
+
 // Exercises ticked per muscle since a date.
 export function load(plans, logs, since) {
   const byId = new Map(plans.map(p => [p.id, p])); const m = {};
@@ -32,14 +61,30 @@ export function load(plans, logs, since) {
 // Body render (AI-generated anatomy statue, front and back) with a traced muscle map on top.
 // Each region is [cx, cy, rx, ry] in the render's 1536×1024 pixel space; trained muscles glow in the member's accent colour.
 const REGIONS = {"shoulders":[[345,222,40,48],[592,222,40,48],[945,228,40,46],[1180,228,40,46]],"chest":[[420,255,52,36],[518,255,52,36]],"biceps":[[322,305,22,48],[615,305,22,48]],"triceps":[[922,312,22,50],[1203,312,22,50]],"forearms":[[296,415,19,60],[642,415,19,60],[893,425,19,60],[1233,425,19,60]],"core":[[469,335,40,72],[407,365,16,48],[531,365,16,48],[1062,385,36,34]],"back":[[1062,210,66,50],[1000,305,48,80],[1125,305,48,80]],"quads":[[412,560,46,105],[528,560,46,105]],"glutes":[[1015,458,44,48],[1110,458,44,48]],"hamstrings":[[1005,595,40,88],[1120,595,40,88]],"calves":[[397,765,27,78],[543,765,27,78],[995,765,33,75],[1133,765,33,75]]};
-export function body(m) {
+// Weekly halo: one arc segment around each head per workout in the weekly goal; done workouts light up.
+// The render is 856×800 and the SVG viewBox is 1070×1000, so circles stay round. Heads sit at x 467 and 1064.
+function halo(week) {
+  const n = Math.max(1, Math.min(7, week.goal)); const gap = n > 1 ? 14 : 0; const r = 60; const at = (cx, a) => [cx + r * Math.cos(a * Math.PI / 180), 64 + r * Math.sin(a * Math.PI / 180)].map(v => v.toFixed(1)).join(' ');
+  return [467, 1064].map(cx => Array.from({ length: n }, (_, i) => { const a0 = -90 + i * 360 / n + gap / 2; const a1 = a0 + 360 / n - gap - (n === 1 ? 0.01 : 0);
+    return `<path pathLength="400" data-i="${i}" class="${i < week.done ? 'on' : ''}" d="M ${at(cx, a0)} A ${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${at(cx, a1)}"/>`; }).join('')).join('');
+}
+export function body(m, { today: td = null, tag = '', week = null } = {}) {
   const max = Math.max(1, ...Object.values(m));
-  const glow = Object.entries(REGIONS).filter(([k]) => m[k]).map(([k, list]) => { const a = (0.25 + 0.5 * m[k] / max).toFixed(2);
+  const glow = Object.entries(REGIONS).filter(([k]) => m[k]).map(([k, list]) => { const a = ((td ? 0.12 : 0.25) + (td ? 0.3 : 0.5) * m[k] / max).toFixed(2);
     return list.map(([cx, cy, rx, ry]) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill-opacity="${a}"/>`).join(''); }).join('');
-  return `<figure class="tr-body" role="img" aria-label="Muscles you trained, front and back">
+  const ell = list => list.map(([cx, cy, rx, ry]) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`).join('');
+  const live = td ? Object.entries(td.m).filter(([k]) => REGIONS[k]).map(([k, f]) => `<g data-m="${k}" data-f="${f}" class="${f >= 1 ? 'lit' : f > 0 ? 'part' : 'todo'}" style="--f:${f}"><g class="tm-glow">${ell(REGIONS[k])}</g>${f < 1 ? `<g class="tm-ring">${ell(REGIONS[k])}</g>` : ''}</g>`).join('') : '';
+  const wkTxt = week && week.goal ? `${week.done} of ${week.goal} workout${week.goal === 1 ? '' : 's'} this week` : '';
+  const label = td ? `Today's workout: ${td.k} of ${td.n} exercises done. Planned exercises completed for: ${Object.entries(td.m).filter(([, f]) => f >= 1).map(([k]) => k).join(', ') || 'no muscle group yet'}.${wkTxt ? ` ${wkTxt}.` : ''}` : 'Muscles you trained, front and back';
+  return `<figure class="tr-body${td ? ' tr-live' : ''}${td && td.p >= 1 ? ' is-done' : ''}" ${td ? `data-p="${td.p.toFixed(3)}" style="--p:${td.p.toFixed(3)}"` : ''}${wkTxt ? ` data-wk="${week.done}"` : ''} role="img" aria-label="${label}">
     <img src="/media/body/body.webp" alt="" width="856" height="800" loading="lazy" decoding="async">
     <svg class="tr-glow" viewBox="230 0 1070 1000" preserveAspectRatio="none" aria-hidden="true"><defs><radialGradient id="muG"><stop offset="0" style="stop-color:var(--acc-2);stop-opacity:.95"/><stop offset=".7" style="stop-color:var(--acc);stop-opacity:.55"/><stop offset="1" style="stop-color:var(--acc-3);stop-opacity:0"/></radialGradient>
+      <radialGradient id="muH"><stop offset="0" style="stop-color:#FFE0C2;stop-opacity:.85"/><stop offset=".5" style="stop-color:var(--acc-2);stop-opacity:.6"/><stop offset="1" style="stop-color:var(--acc);stop-opacity:0"/></radialGradient>
       <filter id="muB" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter></defs><g fill="url(#muG)" filter="url(#muB)">${glow}</g></svg>
+    ${td ? `<div class="tr-fill" aria-hidden="true"></div><div class="tr-line" aria-hidden="true"></div><svg class="tr-today" viewBox="230 0 1070 1000" preserveAspectRatio="none" aria-hidden="true">${live}</svg>` : ''}
+    ${wkTxt ? `<svg class="tr-halo" viewBox="230 0 1070 1000" preserveAspectRatio="none" aria-hidden="true">${halo(week)}</svg>` : ''}
+    ${tag ? `<span class="tr-tag">${tag}</span>` : ''}
+    ${wkTxt ? `<span class="tr-wk" aria-hidden="true">${wkTxt}</span>` : ''}
     <figcaption><span>Front</span><span>Back</span></figcaption></figure>`;
 }
 

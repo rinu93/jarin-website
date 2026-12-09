@@ -8,7 +8,9 @@ import { BRAND, MARK } from './brand.js';
 import { SITE, DAYS } from './site-config.js';
 import { WORKOUT_LEVELS } from './content.js';
 import { workoutsPanel } from './workouts.js';
-import { body, load, current, weekStart, streakWeeks, groupShare } from './training.js';
+import { body, load, current, weekStart, streakWeeks, groupShare, todayProgress } from './training.js';
+import { animate } from './app-anim.js';
+import { fitCard, weekStats, afterFitCards } from './fitcard.js';
 import { FOODS, findFood, MEALS, ACTIVITY, GOALS, targets, logBurn, sumFood, nutritionScore, sleepMinutes } from './nutrition.js';
 import { DEFS, rings, gauge, donut, bars, line, spark, mini, meter, heat } from './app-charts.js';
 
@@ -117,6 +119,11 @@ const head = (title, right = '') => `<div class="ch"><h3>${title}</h3>${right}</
 const pill = (txt, icon = 'calendar') => `<span class="pill">${ic(icon)}${esc(txt)}</span>`;
 const go = (page, label, tab = '', cls = 'lnk') => `<button type="button" class="${cls}" data-nav="${page}"${tab ? ` data-tab="${tab}"` : ''}>${esc(label)}</button>`;
 const stat = (icon, label, val, unit, note, cls = '') => `<div class="st ${cls}"><span class="st-ic">${ic(icon)}</span><small>${esc(label)}</small><b>${val}${unit ? `<i>${esc(unit)}</i>` : ''}</b>${note ? `<span>${note}</span>` : ''}</div>`;
+// Marks a total whose change after an edit shows as a short "+210 kcal" chip (see app-anim.js).
+const dv = (k, v, u) => `<i class="dv" data-dv="${k}" data-v="${Math.round(v || 0)}" data-u="${u}" aria-hidden="true"></i>`;
+// Calories left against the day's budget (target plus workout burn), and the words for it.
+const kcalState = left => { const l = Math.round(left); return l > 0 ? ['left today', l] : l === 0 ? ['Target reached', 0] : ['over target', -l]; };
+const kcalBar = (eaten, budget) => `<div class="kbar${eaten > budget ? ' over' : ''}">${meter(Math.min(eaten, budget), budget || 1)}<small>Eaten ${fmtN(eaten)}${dv('kcal', eaten, 'kcal')} of ${fmtN(budget)} kcal${eaten > budget ? `, ${fmtN(eaten - budget)} over` : ''}</small></div>`;
 const empty = (txt, page, label, tab) => `<div class="mt"><p>${esc(txt)}</p>${page ? go(page, label, tab, 'btn-a sm') : ''}</div>`;
 
 function sidebar(S) {
@@ -155,10 +162,10 @@ const dayPicker = () => { const d = C.ui.day; return `<div class="dp">${`<button
 /* ---------------- shared cards ---------------- */
 function macroCard(S, d, i, span = 's3') {
   const s = sumFood(S.food(d)); const parts = [{ v: s.c * 4, label: 'Carbs' }, { v: s.p * 4, label: 'Protein' }, { v: s.f * 9, label: 'Fats' }]; const tot = parts.reduce((t, p) => t + p.v, 0) || 1;
-  const g = [s.c, s.p, s.f];
+  const g = [s.c, s.p, s.f]; const tg = [S.T.carbs, S.T.protein, S.T.fat];
   return card(`${span} k-macro`, `${head('Calories & macros', pill(d === S.t ? 'Today' : fmtShort(d)))}
     <div class="mac">${donut(parts, { big: fmtN(s.kcal), sub: S.T.kcal ? `of ${fmtN(S.T.kcal)} kcal` : 'kcal' })}</div>
-    <ul class="leg3">${parts.map((p, k) => `<li><i class="s${k}"></i><b>${pct(p.v, tot)}%</b><span>${p.label}</span><small>${Math.round(g[k])} g</small></li>`).join('')}</ul>
+    <ul class="leg3">${parts.map((p, k) => `<li><i class="s${k}"></i><b>${pct(p.v, tot)}%</b><span>${p.label}</span><small>${Math.round(g[k])}${tg[k] ? ` of ${tg[k]}` : ''} g</small></li>`).join('')}</ul>
     ${s.kcal ? '' : go('nutrition', 'Log a meal', 'log', 'btn-a sm')}`, i);
 }
 function summaryCard(S, i, span = 's4') {
@@ -167,8 +174,9 @@ function summaryCard(S, i, span = 's4') {
   const left = T.kcal - eaten + burnt;
   const inn = S.last7.map(x => sumFood(S.food(x)).kcal || null); const out = S.last7.map(x => (T.tdee || T.kcal) + S.burn(x).kcal);
   return card(`${span} k-sum`, `${head('Calories summary', pill('Today'))}
-    <div class="sum"><div class="sum-big"><b>${fmtN(Math.abs(left))}</b><span>kcal ${left >= 0 ? 'left today' : 'over today'}</span></div>
+    <div class="sum"><div class="sum-big"><b>${fmtN(kcalState(left)[1])}</b><span>${Math.round(left) === 0 ? kcalState(left)[0] : `kcal ${kcalState(left)[0]}`}</span></div>
       <dl><div><dt>Target</dt><dd>${fmtN(T.kcal)}</dd></div><div><dt>Eaten</dt><dd>− ${fmtN(eaten)}</dd></div><div><dt>Workouts</dt><dd>+ ${fmtN(burnt)}</dd></div></dl></div>
+    ${kcalBar(eaten, T.kcal + burnt)}
     ${line([{ vals: inn }, { vals: out, cls: 'ghost' }], S.last7.map(x => WD[dow(x)].slice(0, 2)), { h: 120 })}
     <div class="leg2"><span><i></i>Eaten</span><span><i class="ghost"></i>Burnt in a day, with workouts</span></div>`, i);
 }
@@ -204,7 +212,7 @@ function vDashboard(S) {
   return `<div class="g">
     ${card('s6 hero', `<div class="hero-t"><span class="hi">${greet()}, ${esc(C.first)}</span><h2>Fitness overview <span class="hero-ic">${ic('activity')}</span></h2>
       <p>${trained ? 'You are doing great. Keep pushing your limits and stay consistent.' : 'Tick off a workout and the muscles you train light up on the body map.'}</p>
-      <div class="sts">${stat('flame', 'Burnt', fmtN(wkBurn), 'kcal', 'this week')}${stat('check', 'Visits', vm, '', 'this month')}${stat('membership', 'Membership', left == null ? '—' : Math.max(0, left), left == null ? '' : 'days', left == null ? 'no plan yet' : left < 0 ? 'ended' : 'left', left != null && left <= 7 ? 'warn' : '')}</div></div>${body(C7)}`, 0)}
+      <div class="sts">${stat('flame', 'Burnt', fmtN(wkBurn), 'kcal', 'this week')}${stat('check', 'Visits', vm, '', 'this month')}${stat('membership', 'Membership', left == null ? '—' : Math.max(0, left), left == null ? '' : 'days', left == null ? 'no plan yet' : left < 0 ? 'ended' : 'left', left != null && left <= 7 ? 'warn' : '')}</div></div>${body(C7, { today: S.today, week: S.today && S.wk, tag: S.today ? `Today's workout ${Math.round(S.today.p * 100)}%` : '' })}`, 0)}
     ${card('s3 k-act', `${head('Activity progress', pill('Today'))}<div class="ring-c">${rings([{ v: bt.kcal, of: S.goals.move, label: 'Move' }, { v: bt.min, of: S.goals.exercise, label: 'Exercise' }, { v: st, of: S.goals.steps, label: 'Steps' }], { size: 150 })}<span class="ring-mid">${ic('run')}</span></div>
       <ul class="leg3">${[['flame', 'Move', bt.kcal, S.goals.move, 'kcal'], ['timer', 'Exercise', bt.min, S.goals.exercise, 'min'], ['steps', 'Steps', st, S.goals.steps, '']].map(([i, l, v, of, u], k) => `<li class="a${k}"><span class="st-ic">${ic(i)}</span><span>${l}</span><b>${fmtN(v)}<small> / ${of >= 1000 ? fmtN(of / 1000) + 'k' : of}</small></b><small>${u || 'steps'}</small></li>`).join('')}</ul>`, 1)}
     ${macroCard(S, S.t, 2)}
@@ -263,6 +271,9 @@ function vWorkouts(S) {
     const d = c.plan.days[c.day]; const done = new Set(c.log ? c.log.items : []); const n = d.x.length; const k = d.x.filter((_, i) => done.has(i)).length;
     todayCard = `${head("Today's workout", `<button type="button" class="lnk" data-act="trOpen" data-id="${esc(c.plan.id)}" data-day="${c.day}">View full plan</button>`)}
       <div class="tw-h"><div><b>${esc(d.t)}</b><small>${esc(d.f || c.plan.title)}</small></div><span class="chip-a">${k} of ${n} done</span></div>
+      ${(() => { const so = c.log ? logBurn(c.log, c.plan, S.kg) : { kcal: 0, min: 0 }; const all = logBurn({ plan_id: c.plan.id, day_no: c.day, items: d.x.map((_, i) => i), total: n }, c.plan, S.kg);
+        return `<div class="tw-burn"><span>${ic('check')}<b>${k}</b> of ${n} exercises done</span>${meter(k, n || 1)}<small>${ic('flame')}Estimated burn: about ${fmtN(so.kcal)} of ${fmtN(all.kcal)} kcal · ${so.min} of ${all.min} min</small></div>
+        <p class="tw-key"><i class="k-lit"></i>Lit on the figure: planned exercises done<i class="k-todo"></i>Still to do</p>`; })()}
       <ul class="tw">${d.x.map((x, i) => `<li class="${done.has(i) ? 'done' : ''}"><label><input type="checkbox" data-act="wpTick" data-plan="${esc(c.plan.id)}" data-day="${c.day}" data-i="${i}" data-total="${n}" ${done.has(i) ? 'checked' : ''}><span class="tw-n"><b>${esc(x.n)}</b><small>${esc(x.m || '')}</small></span><span class="tw-s">${esc(x.s)} × ${esc(x.r)}</span><span class="tw-c" aria-hidden="true">${ic('check')}</span></label></li>`).join('')}</ul>`;
   } else todayCard = `${head("Today's workout")}${empty('Unlock a workout plan and today\'s session appears here, ready to tick off on the floor.', 'workouts', 'See plans', 'plans')}`;
   const plan = c && c.plan;
@@ -273,8 +284,9 @@ function vWorkouts(S) {
   const recent = [...C.D.logs].sort((a, b) => b.done_on.localeCompare(a.done_on)).slice(0, 4);
   return `<div class="g">
     ${card('s6 hero hero-w', `<div class="hero-t"><span class="hi">Let's train, ${esc(C.first)}</span><h2>Workout plan <span class="hero-ic">${ic('workouts')}</span></h2><p>${plan ? esc(plan.title + (plan.summary ? '. ' + plan.summary : '')) : 'Stay consistent. Train smart. Build strength that lasts.'}</p>
-      <div class="sts">${stat('workouts', 'Workouts done', full, '', 'this month')}${stat('timer', 'Training time', hm(mins), '', 'this month')}${stat('check', 'Exercises', month.reduce((t, l) => t + l.items.length, 0), '', 'ticked this month')}</div></div><div class="hero-img"><img src="${photo(LEVEL_PHOTO[plan && plan.level] || 'dumbbell-row', false)}" alt="" loading="lazy"></div>`, 0)}
+      <div class="sts">${stat('workouts', 'Workouts done', full, '', 'this month')}${stat('timer', 'Training time', hm(mins), '', 'this month')}${stat('check', 'Exercises', month.reduce((t, l) => t + l.items.length, 0), '', 'ticked this month')}</div></div>${S.today ? body(load(C.D.plans, C.D.logs, addDays(S.t, -6)), { today: S.today, week: S.wk, tag: S.today.p >= 1 ? 'Workout complete' : `${S.today.k} of ${S.today.n} done` }) : `<div class="hero-img"><img src="${photo(LEVEL_PHOTO[plan && plan.level] || 'dumbbell-row', false)}" alt="" loading="lazy"></div>`}`, 0)}
     ${card('s6 k-tw', todayCard, 1)}
+    ${muscleCard(S, 'me', 's12 k-fx', 2)}
     ${card('s3 k-split', `${head('Weekly split')}${split.length ? `<ul class="split">${split.map(x => `<li class="${x.done ? 'done' : ''} ${x.next ? 'next' : ''}"><i></i><span>${esc(x.t)}</span>${x.done ? ic('check') : x.next ? '<em>Next</em>' : ''}</li>`).join('')}</ul>` : empty('Your plan days appear here.')}`, 2)}
     ${card('s3 k-vol', `${head('Weekly sets', pill('8 weeks'))}<div class="big-n sm"><b>${fmtN(wNow)}</b><span>sets this week</span></div>${wPrev ? `<span class="delta ${wNow >= wPrev ? 'up' : 'dn'}">${wNow >= wPrev ? '+' : '−'}${Math.abs(pct(wNow - wPrev, wPrev))}% vs this point last week</span>` : ''}${bars(weeks, { h: 130, unit: ' sets' })}`, 3)}
     ${card('s3 k-focus', `${head('Muscle focus', pill('30 days'))}${stot ? `<div class="mac">${donut(share.map(x => ({ v: x.v, label: x.g })), { big: share.slice().sort((a, b) => b.v - a.v)[0].g, sub: 'most trained', size: 140, w: 16 })}</div><ul class="leg6">${share.map((x, k) => `<li><i class="s${k}"></i><b>${pct(x.v, stot)}%</b><span>${x.g}</span></li>`).join('')}</ul>` : empty('Your split by muscle group appears after your first ticked workout.')}`, 4)}
@@ -330,7 +342,7 @@ function vNutrition(S) {
         <label>Carbs (g)<input name="carbs" type="number" min="0" max="800" step="0.1" value="0" inputmode="decimal"></label>
         <label>Fats (g)<input name="fat" type="number" min="0" max="400" step="0.1" value="0" inputmode="decimal"></label>
         <div class="w-all frm-f"><button class="btn-a" type="submit">Add to ${d === S.t ? 'today' : esc(fmtShort(d))}</button><small>Values for listed foods are typical home portions. Change them if yours differ.</small></div></form>`, 0)}
-      ${card('s7 k-fl', `${head(`Day total ${fmtN(s.kcal)} kcal`, T.kcal ? `<small class="muted">target ${fmtN(T.kcal)}</small>` : '')}<div class="fl-mac">${[['Protein', s.p, T.protein], ['Carbs', s.c, T.carbs], ['Fats', s.f, T.fat]].map(([l, v, of], i) => `<div><small>${l}</small><b>${Math.round(v)}<i> / ${of || '—'} g</i></b>${meter(v, of || 1, 's' + i)}</div>`).join('')}</div>${meals}`, 1)}
+      ${card('s7 k-fl', `${head(`Day total ${fmtN(s.kcal)} kcal${dv('kcal', s.kcal, 'kcal')}`, T.kcal ? `<small class="muted">target ${fmtN(T.kcal)}</small>` : '')}<div class="fl-mac">${[['Protein', s.p, T.protein], ['Carbs', s.c, T.carbs], ['Fats', s.f, T.fat]].map(([l, v, of], i) => `<div><small>${l}</small><b>${Math.round(v)}<i> / ${of || '—'} g</i></b>${meter(v, of || 1, 's' + i)}</div>`).join('')}</div>${meals}`, 1)}
     </div>`;
   }
   const meals = MEALS.map(([k, l, dt], i) => { const rows = list.filter(f => f.meal === k); const t = sumFood(rows); const at = rows.map(r => r.eaten_at).filter(Boolean).sort()[0];
@@ -342,7 +354,7 @@ function vNutrition(S) {
   const eatenBurn = S.burn(S.t).kcal; const left = T.kcal ? T.kcal - s.kcal + eatenBurn : null;
   return `<div class="g">
     ${card('s7 hero hero-n', `<div class="hero-t"><span class="hi">Good choices, ${esc(C.first)}</span><h2>Nutrition overview <span class="hero-ic">${ic('leaf')}</span></h2><p>Fuel your body. Nourish your goals. Eat smart, feel strong, perform better.</p>
-      <div class="sts">${stat('flame', 'Daily calories', fmtN(s.kcal), 'kcal', T.kcal ? `${pct(s.kcal, T.kcal)}% of goal` : 'set a target')}${stat('drop', 'Water intake', (water / 1000).toFixed(1), 'L', `${pct(water, S.goals.water)}% of goal`)}${stat('star', 'Nutrition score', score == null ? '—' : score, score == null ? '' : '/100', score == null ? 'log a meal' : score >= 80 ? 'Great' : score >= 60 ? 'Good' : 'Room to improve')}</div></div>
+      <div class="sts">${stat('flame', 'Daily calories', fmtN(s.kcal) + dv('kcal', s.kcal, 'kcal'), 'kcal', T.kcal ? `${pct(s.kcal, T.kcal)}% of goal` : 'set a target')}${stat('drop', 'Water intake', (water / 1000).toFixed(1), 'L', `${pct(water, S.goals.water)}% of goal`)}${stat('star', 'Nutrition score', score == null ? '—' : score, score == null ? '' : '/100', score == null ? 'log a meal' : score >= 80 ? 'Great' : score >= 60 ? 'Good' : 'Room to improve')}</div></div>
       <div class="hero-img food"><img src="/media/food/bowl.webp" alt="" loading="lazy" onerror="this.remove()"></div>`, 0)}
     ${card('s5 k-macro wide', `${head('Calories & macros', pill('Today'))}<div class="mac-row">${donut([{ v: s.c * 4, label: 'Carbs' }, { v: s.p * 4, label: 'Protein' }, { v: s.f * 9, label: 'Fats' }], { big: fmtN(s.kcal), sub: 'kcal', size: 160 })}
       <ul class="leg-v">${[['Carbs', s.c, 4], ['Protein', s.p, 4], ['Fats', s.f, 9]].map(([l, g, k], i) => `<li><i class="s${i}"></i><div><b>${l}</b><small>${fmtN(g * k)} kcal · ${Math.round(g)} g</small></div><em>${pct(g * k, s.kcal)}%</em></li>`).join('')}</ul></div>`, 1)}
@@ -351,8 +363,8 @@ function vNutrition(S) {
       <div class="cups" aria-label="${filled} of ${glasses} glasses">${Array.from({ length: glasses }, (_, i) => `<i class="${i < filled ? 'on' : ''}"></i>`).join('')}</div>
       <div class="wbtn"><button type="button" class="btn-g sm" data-app="water" data-v="-250" ${water ? '' : 'disabled'} aria-label="Remove a glass">${ic('minus')}</button><button type="button" class="btn-a sm" data-app="water" data-v="250">${ic('plus')}250 ml</button><button type="button" class="btn-g sm" data-app="water" data-v="500">${ic('plus')}500 ml</button></div>`, 3)}
     ${card('s4 k-wk', `${head('Weekly calorie intake', pill('Week'))}<div class="big-n sm"><b>${fmtN(wkTot)}</b><span>kcal</span>${lwTot ? `<span class="delta">${wkTot >= lwTot ? '+' : '−'}${Math.abs(pct(wkTot - lwTot, lwTot))}% vs this point last week</span>` : ''}</div>${bars(wk, { h: 140, target: T.kcal || null, unit: ' kcal' })}`, 4)}
-    ${card('s4 k-bal', `${head('Macro balance', pill('Today'))}${T.kcal ? `<ul class="bal">${[['Protein', s.p, T.protein], ['Carbs', s.c, T.carbs], ['Fats', s.f, T.fat]].map(([l, v, of], i) => `<li><div><b>${l}</b><small>${Math.round(v)} / ${of} g</small></div>${meter(v, of, 's' + i)}</li>`).join('')}</ul>` : empty(`Add your ${T.missing.join(', ')} to get macro targets.`, 'nutrition', 'Open calculator', 'calc')}`, 5)}
-    ${card('s4 k-sum2', `${head('Calories summary', pill('Today'))}${T.kcal ? `<div class="sum-big ctr"><b>${fmtN(Math.abs(left))}</b><span>kcal ${left >= 0 ? 'left' : 'over'}</span></div><dl class="eq"><div><dt>Target</dt><dd>${fmtN(T.kcal)}</dd></div><div><dt>Eaten</dt><dd>− ${fmtN(s.kcal)}</dd></div><div><dt>Burnt in workouts</dt><dd>+ ${fmtN(eatenBurn)}</dd></div></dl>` : empty('Set up the calorie calculator first.', 'nutrition', 'Open calculator', 'calc')}`, 6)}
+    ${card('s4 k-bal', `${head('Macro balance', pill('Today'))}${T.kcal ? `<ul class="bal">${[['Protein', s.p, T.protein], ['Carbs', s.c, T.carbs], ['Fats', s.f, T.fat]].map(([l, v, of], i) => `<li><div><b>${l}</b><small>${Math.round(v)} of ${of} g${l === 'Protein' ? dv(l, v, 'g protein') : ''}</small></div>${meter(v, of, 's' + i)}</li>`).join('')}</ul>` : empty(`Add your ${T.missing.join(', ')} to get macro targets.`, 'nutrition', 'Open calculator', 'calc')}`, 5)}
+    ${card('s4 k-sum2', `${head('Calories summary', pill('Today'))}${T.kcal ? `<div class="sum-big ctr"><b>${fmtN(kcalState(left)[1])}</b><span>${Math.round(left) === 0 ? kcalState(left)[0] : `kcal ${kcalState(left)[0]}`}</span></div>${kcalBar(s.kcal, T.kcal + eatenBurn)}<dl class="eq"><div><dt>Target</dt><dd>${fmtN(T.kcal)}</dd></div><div><dt>Eaten</dt><dd>− ${fmtN(s.kcal)}</dd></div><div><dt>Burnt in workouts</dt><dd>+ ${fmtN(eatenBurn)}</dd></div></dl>` : empty('Set up the calorie calculator first.', 'nutrition', 'Open calculator', 'calc')}`, 6)}
     ${card('s4 k-pick', `${head('Healthy choices for you')}<p class="muted">${remP > 15 ? `${Math.round(remP)} g of protein to go today. Local foods that help:` : 'Light, fresh picks for the rest of the day:'}</p><ul class="picks">${picks.map(f => `<li><div><b>${esc(f.n)}</b><small>${esc(f.unit)} · ${f.kcal} kcal · ${f.p} g protein</small></div><button type="button" class="btn-g sm" data-app="quick" data-food="${esc(f.n)}" aria-label="Add ${esc(f.n)} as a snack">${ic('plus')}Add</button></li>`).join('')}</ul>`, 7)}
   </div>`;
 }
@@ -439,9 +451,11 @@ function vProgress(S) {
     <label>Waist (cm)<input name="waist_cm" type="number" min="30" max="250" step="0.5" inputmode="decimal"></label><label>Body fat (%)<input name="body_fat" type="number" min="2" max="70" step="0.1" inputmode="decimal"></label>
     <div class="frm-f"><button class="btn-a" type="submit">Save reading</button></div></form>`, 0)}</div>` : ''}
   <div class="g">
-    ${card('s8 k-perf', `${head('Performance overview', pill('Week'))}<div class="perf"><div>${stat('workouts', 'Workouts', wN, '', `${wN - wL >= 0 ? '+' : '−'}${Math.abs(wN - wL)} vs this point last week`)}${stat('timer', 'Training time', hm(mN), '', `${mN - mL >= 0 ? '+' : '−'}${hmTxt(Math.abs(mN - mL))} vs this point last week`)}</div>
+    ${card('s8 k-perf', `${head('Performance overview', pill('Week'))}<div class="perf"><div>${stat('workouts', 'Workouts', wN, '', `${wN - wL >= 0 ? '+' : '−'}${Math.abs(wN - wL)} vs this point last week`)}${stat('timer', 'Training time', hm(mN), '', `${mN - mL >= 0 ? '+' : '−'}${hmTxt(Math.abs(mN - mL))} vs this point last week`)}
+      <div class="cmp" role="img" aria-label="${wN} workouts this week, ${wL} by this day last week">${[['This week', wN, ''], ['By this day last week', wL, 'ghost']].map(([l, v, c]) => `<div class="${c}"><small>${l}</small>${meter(v, Math.max(wN, wL, S.goals.days, 1), c)}<em>${v}</em></div>`).join('')}</div></div>
       <div class="perf-c">${line([{ vals: thisW }, { vals: lastW, cls: 'ghost' }], WD.map(x => x.slice(0, 3)), { h: 190, fmt: v => `${Math.round(v)} min` })}<div class="leg2"><span><i></i>This week</span><span><i class="ghost"></i>Last week</span></div></div></div>`, 1)}
     ${card('s4 k-map', `${head('Muscles trained', pill('30 days'))}${body(load(C.D.plans, C.D.logs, addDays(S.t, -29)))}`, 2)}
+    ${muscleCard(S, 'me', 's12 k-fx', 2)}
     ${card('s6 k-bm', `${head('Body metrics', '<small class="muted">change in 30 days</small>')}<ul class="bm">${metrics.map(x => `<li><span class="st-ic">${ic(x.i)}</span><b>${x.l}</b><span class="v">${x.last ? `${x.last.v}<i> ${x.u}</i>` : '—'}</span><span class="dlt ${x.d == null ? '' : x.d <= 0 ? 'dn' : 'up'}">${x.d == null ? '' : `${x.d > 0 ? '+' : '−'}${Math.abs(x.d)} ${x.u}`}</span><span class="spark">${x.s.length > 1 ? spark(x.s.slice(-12).map(p => p.v)) : ''}</span></li>`).join('')}
       <li><span class="st-ic">${ic('user')}</span><b>BMI</b><span class="v">${bmiV ?? '—'}</span><span class="dlt">${bmiV ? (bmiV < 18.5 ? 'Under' : bmiV < 25 ? 'Healthy' : bmiV < 30 ? 'Over' : 'High') : ''}</span><span></span></li></ul>
       ${goalKg && w ? (() => { const start = metrics[0].s[0].v; const togo = Math.round(Math.abs(w.v - goalKg) * 10) / 10; const span = Math.abs(start - goalKg) || 1;
@@ -450,6 +464,10 @@ function vProgress(S) {
     <div class="s12 legacy" style="--i:5">${C.V.weight}</div>
   </div>`;
 }
+
+
+// Weekly overview card: figure behind frosted tiles, numbers from standard training formulas (see fitcard.js).
+const muscleCard = (S, id, cls, i) => card(cls, fitCard({ id, sex: S.H.sex === 'female' ? 'female' : 'male', who: 'you', s: weekStats(C.D.plans, C.D.logs, { plan: S.cur && S.cur.plan, today: S.t, kg: S.kg }) }), i);
 
 /* ---------------- Community ---------------- */
 function vCommunity(S) {
@@ -487,11 +505,12 @@ let lastPage = null;
 export function renderApp(root, ctx) {
   C = ctx; const ui = C.ui;
   ui.page = ui.page || 'dashboard'; ui.tab = ui.tab || {}; ui.day = ui.day || today();
-  const S = build(); const fresh = lastPage !== `${ui.page}|${ui.tab[ui.page] || ''}`; lastPage = `${ui.page}|${ui.tab[ui.page] || ''}`;
+  const S = build(); S.today = S.cur ? todayProgress(S.cur.plan.days[S.cur.day], new Set(S.cur.log ? S.cur.log.items : [])) : null; S.wk = { done: S.week.filter(d => d <= S.t && S.fullDay(d)).length, goal: S.goals.days }; const fresh = lastPage !== `${ui.page}|${ui.tab[ui.page] || ''}`; lastPage = `${ui.page}|${ui.tab[ui.page] || ''}`;
   document.body.classList.add('in-app');
   root.innerHTML = `<div class="ja ${ui.collapsed ? 'collapsed' : ''} ${ui.drawer ? 'drawer' : ''}">${DEFS}${sidebar(S)}<div class="scrim" data-app="drawer"></div>
     <div class="ja-main">${topbar(S)}<main class="pg ${fresh ? 'enter' : ''}" id="pg" data-page="${ui.page}">${VIEWS[ui.page](S)}</main>
     <footer class="ja-f"><span>© ${new Date().getFullYear()} ${esc(BRAND)}</span><span>Calories, distance and sleep scores are estimates.</span></footer></div></div>`;
+  animate(root, fresh); afterFitCards(root);
 }
 
 /* ---------------- actions ---------------- */
