@@ -1317,3 +1317,48 @@ html.has-bd main>section:not(.hero) :is(h2,.lede){text-shadow:0 2px 18px rgba(0,
 @media (max-width:1080px){.train-list.tcards{grid-template-columns:repeat(2,minmax(0,1fr))}.tcards>.tcard,.tcards>.tcard:nth-last-child(2):nth-child(3n+1){grid-column:auto}.tcards>.tcard:last-child:nth-child(odd){grid-column:1/-1}.tcards>.tcard:last-child:nth-child(odd) .hc-ph{aspect-ratio:21/9}}
 @media (max-width:680px){.train-list.tcards{grid-template-columns:minmax(0,1fr)}.tcards>.tcard:last-child:nth-child(odd) .hc-ph{aspect-ratio:16/9}}
 @media (min-width:1081px){.tcards>.tcard:nth-last-child(2):nth-child(3n+1) .hc-ph,.tcards>.tcard:nth-last-child(1):nth-child(3n+2) .hc-ph{aspect-ratio:8/3}}
+
+/* =====================================================================
+   v18 · Night forge: darker and stronger (owner's direction, Dec 2026)
+   Matches the member portal's dark, strong wallpapers.
+   Ground goes to true black, cards to deep smoke, and copper moves onto the main button.
+   Headlines are set in Archivo: condensed and heavy for headings, wide for the wordmark,
+   like the lit sign on the building. Body text stays Inter.
+   The studio photos are graded warm and dark so the purple dusk sky no longer shows.
+   ===================================================================== */
+:root{--ink:#050505;--char:#0B0B0B;--char-2:#141414;--rule:#231C17;
+  --cream:#EDE6DC;--smoke:#A39A90;--cu:#C8844E!important;--cu-deep:#6E3F1E!important;--cu-hi:#E9B88A!important;--glow:#E2642B!important;
+  --display:"Archivo","Outfit",system-ui,sans-serif;--glass-tint:rgba(8,8,8,.82);--glass-rim:rgba(200,132,78,.2)}
+html{background:radial-gradient(70% 50% at 90% -10%,rgba(200,132,78,.10),transparent 60%),#050505 fixed}
+/* headings: condensed, heavy, upper case */
+h1,h2,h3,h4{font-family:var(--display);font-stretch:72%;letter-spacing:-.005em;color:#F2ECE4}
+.hero h1{font-size:clamp(54px,6.6vw,108px);line-height:.86;font-weight:850;text-transform:uppercase;font-stretch:66%}
+.hero h1 span,.hero h1 span:nth-child(2){color:#F2ECE4;background:none;-webkit-background-clip:border-box;background-clip:border-box;animation:none}
+h2{font-size:clamp(38px,4.6vw,66px);line-height:.9;font-weight:800;text-transform:uppercase}
+h3{font-weight:750;text-transform:uppercase;font-stretch:80%;letter-spacing:.005em}
+.fact b,.price,.pprice,.hc-price b,.fp-name{font-family:var(--display);font-stretch:80%;font-weight:800}
+/* wordmark: wide and heavy, like the building sign */
+.logo .wm b,.brand .wordmark b{font-family:var(--display);font-stretch:125%;font-weight:900;letter-spacing:.06em;color:#C8844E!important}
+.logo .wm small{letter-spacing:.38em;color:#D8CFC4!important}
+/* buttons: copper carries the main action */
+.btn-cu{background:#C8844E!important;color:#0A0806!important;border-color:transparent!important;box-shadow:0 10px 30px -14px rgba(226,100,43,.7)!important}
+.btn-cu:hover{background:#DD9C66!important}
+.btn-line{background:rgba(5,5,5,.55);border-color:rgba(237,230,220,.32);color:#EDE6DC}
+.btn-line:hover{background:rgba(200,132,78,.1);border-color:#C8844E}
+/* cards: deep smoke, a hairline edge, copper only on the active edge */
+.glass,.plan,.offer,.ex,.form,.box,.pstep,.status,.apply,.hc,.job,.today,.bmi,.fp-photo,.tr,.st-app{
+  background:linear-gradient(170deg,rgba(255,255,255,.05),rgba(255,255,255,0) 40%),rgba(9,9,9,.86)!important;border-color:rgba(255,255,255,.07)!important}
+.plan.pop{background:linear-gradient(170deg,rgba(200,132,78,.14),rgba(255,255,255,0) 45%),rgba(9,9,9,.9)!important}
+.fact{background:rgba(9,9,9,.8)!important}
+.lede,.sec-top .lede{color:#CFC6BB}
+main>section:not(.hero):not(.digital):not(.trial):not(.equipment){background:rgba(5,5,5,.74)}
+footer{background:#050505}
+.top.solid{background:rgba(5,5,5,.92)}
+/* photos: warm, dark grade; the dusk sky turns to night */
+.bd img{filter:sepia(.32) saturate(.85) brightness(.68) contrast(1.25)!important}
+html.has-bd[data-page=home] .bd img[data-id=exterior]{filter:sepia(.4) saturate(1.05) brightness(.9) contrast(1.38)!important}
+html.has-bd[data-page=home] .bd{--bd-scrim:linear-gradient(90deg,rgba(5,5,5,.96) 0%,rgba(5,5,5,.82) 30%,rgba(5,5,5,.22) 58%,rgba(5,5,5,.08)),linear-gradient(0deg,rgba(5,5,5,.95),transparent 42%),linear-gradient(180deg,rgba(5,5,5,.5),transparent 30%)}
+html.has-bd:not([data-page=home]) .bd{--bd-scrim:linear-gradient(90deg,rgba(5,5,5,.95),rgba(5,5,5,.86) 55%,rgba(5,5,5,.8)),linear-gradient(0deg,rgba(5,5,5,.9),transparent 50%)}
+.hc-ph img,.tcard .hc-ph img,.fp-shots img{filter:sepia(.25) saturate(.75) brightness(.72) contrast(1.1)}
+@media (max-width:760px){.hero h1{font-size:clamp(46px,13vw,60px)}
+  html.has-bd[data-page=home] .bd{--bd-scrim:linear-gradient(0deg,rgba(5,5,5,.97) 34%,rgba(5,5,5,.55) 52%,rgba(5,5,5,.05) 72%,rgba(5,5,5,.45))}}
