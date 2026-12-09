@@ -14,6 +14,7 @@ import { fitCard, weekStats, afterFitCards } from './fitcard.js';
 import './neon.css';
 import { setWall, wallFor } from './wall.js';
 import { setSession } from './breath.js';
+import { posters, showIdFull } from './posters.js';
 import { mountTimer, startRest, restSeconds } from './timer.js';
 import { FOODS, findFood, MEALS, ACTIVITY, GOALS, targets, logBurn, sumFood, nutritionScore, sleepMinutes } from './nutrition.js';
 import { DEFS, rings, gauge, donut, bars, line, spark, mini, meter, heat } from './app-charts.js';
@@ -521,9 +522,9 @@ function vCommunity(S) {
 }
 
 /* ---------------- Membership and Settings ---------------- */
-function vMembership() {
+function vMembership(S) {
   const tab = C.ui.tab.membership || 'card';
-  return `${pageHead({ card: 'My card', payments: 'Payments', offers: 'Offers', details: 'Details and hours' }[tab], { card: 'Your membership card, plan and renewal.', payments: 'Every payment with its invoice.', offers: 'Offers from the studio and ones just for you.', details: 'What the gym has on file, and studio hours.' }[tab])}<div class="legacy">${C.V[tab]}</div>`;
+  return `${pageHead({ card: 'My card', payments: 'Payments', offers: 'Offers', details: 'Details and hours' }[tab], { card: 'Your membership card, plan and renewal.', payments: 'Every payment with its invoice.', offers: 'Offers from the studio and ones just for you.', details: 'What the gym has on file, and studio hours.' }[tab])}${tab === 'card' ? posters({ m: S.m, sex: S.sex, visits: C.D.visits, logs: C.D.logs, plans: C.D.plans, kg: S.kg }) : ''}<div class="legacy${tab === 'card' ? ' after-pz' : ''}">${C.V[tab]}</div>`;
 }
 function vSettings(S) {
   return `${pageHead('Settings', 'Your profile, goals and how the app looks.')}
@@ -602,6 +603,8 @@ document.addEventListener('click', async e => {
     if (a === 'drawer') { ui.drawer = !ui.drawer; rerender(); }
     if (a === 'pm') { ui.pm = !ui.pm; rerender(); }
     if (a === 'bodyForm') { ui.bodyForm = !ui.bodyForm; rerender(); }
+    if (a === 'pzFull') showIdFull(el);
+    if (a === 'pzShare') { const text = el.dataset.text; try { if (navigator.share) await navigator.share({ title: 'My JARIN track record', text }); else { await navigator.clipboard.writeText(text); C.toast('Copied. Paste it anywhere to share.'); } } catch (err) { if (err && err.name !== 'AbortError') C.toast('Could not share from this browser.'); } }
     if (a === 'foodReset') { const f = el.closest('form'); const x = findFood(f.dataset.lib); if (x) fillFood(f, x); }
     if (a === 'sex') { el.closest('.sx').querySelectorAll('button').forEach(b => { b.disabled = true; }); await saveHealth({ sex: el.dataset.v === 'female' ? 'female' : 'male' }); C.toast(el.dataset.v === 'female' ? 'Showing the female figure' : 'Showing the male figure'); rerender(); }
     if (a === 'day') { const n = addDays(ui.day, Number(el.dataset.v)); if (n <= today()) { ui.day = n; rerender(); } }
