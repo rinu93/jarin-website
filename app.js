@@ -8,13 +8,14 @@ import { BRAND, MARK } from './brand.js';
 import { SITE, DAYS } from './site-config.js';
 import { WORKOUT_LEVELS } from './content.js';
 import { workoutsPanel } from './workouts.js';
-import { body, progress, load, current, weekStart, streakWeeks, groupShare, todayProgress } from './training.js';
+import { body, progress, load, current, weekStart, streakWeeks, groupShare, todayProgress, musclesFor } from './training.js';
 import { animate } from './app-anim.js';
 import { fitCard, weekStats, afterFitCards } from './fitcard.js';
 import './neon.css';
 import { setWall, wallFor } from './wall.js';
 import { setSession } from './breath.js';
 import { posters, showIdFull } from './posters.js';
+import { RULES, xpOf, levelOf, partsSince } from './levels.js';
 import { mountTimer, startRest, restSeconds } from './timer.js';
 import { FOODS, findFood, MEALS, ACTIVITY, GOALS, targets, logBurn, sumFood, nutritionScore, sleepMinutes } from './nutrition.js';
 import { DEFS, rings, gauge, donut, bars, line, spark, mini, meter, heat } from './app-charts.js';
@@ -50,6 +51,8 @@ const P = {
   quote: '<path d="M9.5 7C6.5 8 5 10.3 5 13.5V17h4.5v-4.5H7c0-2 .9-3.4 2.5-4zM18.5 7c-3 1-4.5 3.3-4.5 6.5V17h4.5v-4.5H16c0-2 .9-3.4 2.5-4z"/>',
   bed: '<path d="M3 18v-8M21 18v-5a3 3 0 0 0-3-3h-7v5M3 15h18M7 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>',
   user: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>', target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>', crown: '<path d="M4 17.5 3 7.5l5 4 4-6 4 6 5-4-1 10zM4.5 20.5h15"/>',
+  heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>', shield: '<path d="M12 3.5 5 6v5.5c0 4.3 3 7.6 7 9 4-1.4 7-4.7 7-9V6z"/><path d="m9 12 2 2 4-4"/>',
 };
 const ic = (k, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[k] || ''}</svg>`;
 
@@ -74,14 +77,15 @@ try { applyAccent(localStorage.getItem('jarin-accent') || 'ember'); } catch { ap
 // Extra member data for the app. Each read falls back to empty so the portal still works if a table is missing.
 export async function loadExtras(mid) {
   const safe = p => Promise.resolve(p).then(r => (r && !r.error ? r.data : null), () => null);
-  const [health, food, daily, community] = await Promise.all([
+  const [health, food, daily, community, board] = await Promise.all([
     safe(supabase.from('member_health').select('*').eq('member_id', mid).maybeSingle()),
     safe(supabase.from('food_logs').select('*').eq('member_id', mid).gte('eaten_on', addDays(today(), -70)).order('created_at')),
     safe(supabase.from('daily_logs').select('*').eq('member_id', mid).gte('day', addDays(today(), -180))),
     safe(supabase.rpc('community_stats')),
+    safe(supabase.rpc('community_board')),
   ]);
   if (health && health.accent) applyAccent(health.accent);
-  return { health: health || {}, food: food || [], daily: daily || [], community: community || null };
+  return { health: health || {}, food: food || [], daily: daily || [], community: community || null, board: board || null };
 }
 
 let C = null;     // { D, me, session, ui, V, first, rerender, toast, friendly }
@@ -447,19 +451,65 @@ const TIPS = ['Start your day with a glass of water before tea or coffee.', 'Fil
 function vHealth(S) {
   const areas = healthAreas(S); const score = Math.round(areas.reduce((t, a) => t + a.v, 0) / areas.length * 100);
   const focus = [...areas].sort((a, b) => a.v - b.v).slice(0, 3);
-  const ess = [['drop', 'Hydration', `${((Number(S.day(S.t).water_ml) || 0) / 1000).toFixed(1)} / ${(S.goals.water / 1000).toFixed(1)} L`, Number(S.day(S.t).water_ml) || 0, S.goals.water],
-    ['sleep', 'Sleep', S.day(S.t).sleep_min ? `${hmTxt(S.day(S.t).sleep_min)} / ${S.goals.sleep / 60}h` : `— / ${S.goals.sleep / 60}h`, S.day(S.t).sleep_min || 0, S.goals.sleep],
-    ['steps', 'Steps', `${fmtN(S.day(S.t).steps || 0)} / ${fmtN(S.goals.steps)}`, Number(S.day(S.t).steps) || 0, S.goals.steps],
-    ['workouts', 'Workouts', `${S.week.filter(d => S.visits.has(d)).length} / ${S.goals.days} days`, S.week.filter(d => S.visits.has(d)).length, S.goals.days]];
+  const water = Number(S.day(S.t).water_ml) || 0;
+  const ess = [['drop', 'Hydration', `${(water / 1000).toFixed(1)} / ${(S.goals.water / 1000).toFixed(1)} L`, water, S.goals.water, `<div class="ess-q"><button type="button" class="btn-g sm" data-app="water" data-v="250">${ic('plus')}250 ml</button></div>`],
+    ['sleep', 'Sleep', S.day(S.t).sleep_min ? `${hmTxt(S.day(S.t).sleep_min)} / ${S.goals.sleep / 60}h` : `— / ${S.goals.sleep / 60}h`, S.day(S.t).sleep_min || 0, S.goals.sleep, `<div class="ess-q">${go('sleep', 'Log sleep', '', 'btn-g sm')}</div>`],
+    ['steps', 'Steps', `${fmtN(S.day(S.t).steps || 0)} / ${fmtN(S.goals.steps)}`, Number(S.day(S.t).steps) || 0, S.goals.steps, `<div class="ess-q">${go('activity', 'Add steps', '', 'btn-g sm')}</div>`],
+    ['workouts', 'Workouts', `${S.week.filter(d => S.visits.has(d)).length} / ${S.goals.days} days`, S.week.filter(d => S.visits.has(d)).length, S.goals.days, `<div class="ess-q">${go('workouts', 'Today\'s plan', '', 'btn-g sm')}</div>`]];
   const tipStart = new Date().getDate() % TIPS.length;
-  return `${pageHead('Health', 'Take care of your body. It is the only place you have to live.', go('progress', 'Log a reading', 'overview', 'btn-g'))}
+  return `${pageHead('Health', 'How ready your body is today, what it needs, and where to put your effort.', go('progress', 'Log a reading', 'overview', 'btn-g'))}
   <div class="g">
-    ${card('s3 k-hs', `${head('Your health score')}<div class="ring-c">${gauge(score / 100, { big: String(score), sub: '/100', size: 160 })}</div><b class="hs-l">${score >= 80 ? 'Great' : score >= 60 ? 'Good' : score >= 40 ? 'Getting there' : 'Needs attention'}</b><p class="muted ctr">From your last 7 days of ${esc(areas.map(a => a.l.toLowerCase()).join(', '))}. Log more to make it sharper.</p>`, 0)}
-    ${card('s4 k-fo', `${head('Focus on what matters')}<ul class="fo">${focus.map(a => `<li><button type="button" data-nav="${a.page}"><span class="st-ic">${ic(a.icon)}</span><div><b>${a.v >= 0.9 ? `Keep up your ${a.l.toLowerCase()}` : `Improve your ${a.l.toLowerCase()}`}</b><small>${esc(a.txt)}. ${esc(a.tip)}</small></div>${ic('chev')}</button></li>`).join('')}</ul>`, 1)}
-    ${card('s5 k-quote', `<img src="${photo('recovery', false)}" alt="" loading="lazy"><blockquote>${ic('quote')}<p>Health is not only what you eat. It is how you sleep, how you move and how you treat yourself on the hard days.</p><cite>${esc(BRAND)}</cite></blockquote>`, 2)}
-    ${card('s8 k-ess', `${head('Daily health essentials', pill('Today'))}<div class="ess">${ess.map(([i, l, txt, v, of]) => `<div><span class="ess-ic">${ic(i)}</span><b>${l}</b><small>${txt}</small>${meter(v, of)}</div>`).join('')}</div>`, 3)}
-    ${card('s4 k-tips', `${head('Health tips')}<ul class="tips">${[0, 1, 2].map(k => `<li>${ic('leaf')}<p>${esc(TIPS[(tipStart + k) % TIPS.length])}</p></li>`).join('')}</ul>`, 4)}
+    ${card('s4 k-hs', `${head('Your health score')}<div class="ring-c">${gauge(score / 100, { big: String(score), sub: '/100', size: 150 })}</div><b class="hs-l">${score >= 80 ? 'Great' : score >= 60 ? 'Good' : score >= 40 ? 'Getting there' : 'Needs attention'}</b><p class="muted ctr">From your last 7 days of ${esc(areas.map(a => a.l.toLowerCase()).join(', '))}.</p>`, 0)}
+    ${readyCard(S, 1)}
+    ${maintCard(S, 2)}
+    ${recoveryCard(S, 3)}
+    ${card('s4 k-fo', `${head('Focus on what matters')}<ul class="fo">${focus.map(a => `<li><button type="button" data-nav="${a.page}"><span class="st-ic">${ic(a.icon)}</span><div><b>${a.v >= 0.9 ? `Keep up your ${a.l.toLowerCase()}` : `Improve your ${a.l.toLowerCase()}`}</b><small>${esc(a.txt)}. ${esc(a.tip)}</small></div>${ic('chev')}</button></li>`).join('')}</ul>`, 4)}
+    ${card('s8 k-ess', `${head('Daily health essentials', pill('Today'))}<div class="ess">${ess.map(([i, l, txt, v, of, q]) => `<div><span class="ess-ic">${ic(i)}</span><b>${l}</b><small>${txt}</small>${meter(v, of)}${q}</div>`).join('')}</div>`, 5)}
+    ${card('s4 k-tips', `${head('Health tips')}<ul class="tips">${[0, 1, 2].map(k => `<li>${ic('leaf')}<p>${esc(TIPS[(tipStart + k) % TIPS.length])}</p></li>`).join('')}</ul>`, 6)}
   </div>`;
+}
+
+// Ready to train: last night's sleep, the last two days' training and how many days in a row the member came in.
+function readyCard(S, i) {
+  const y = addDays(S.t, -1); const sl = Number(S.day(S.t).sleep_min) || Number(S.day(y).sleep_min) || 0;
+  const loadMin = S.burn(S.t).min + S.burn(y).min; let run = 0; for (let d = S.t; S.visits.has(d) && run < 14; d = addDays(d, -1)) run++;
+  const fSleep = sl ? Math.min(1, sl / S.goals.sleep) : 0.75; const fLoad = Math.max(0, 1 - Math.max(0, loadMin - 60) / 120); const fRun = run >= 5 ? 0.35 : run >= 3 ? 0.7 : 1;
+  const r = Math.round((fSleep * 0.45 + fLoad * 0.35 + fRun * 0.2) * 100);
+  const [word, cls, adv] = r >= 75 ? ['Go hard', 'hi', 'Your body is fresh. A good day for heavy lifts or a personal best.'] : r >= 55 ? ['Train steady', 'mid', 'Train as planned but keep the last set or two in reserve.'] : ['Take it easy', 'lo', 'Choose mobility, a walk or a light session, and sleep early tonight.'];
+  const rows = [['bed', 'Sleep', sl ? `${hmTxt(sl)} last night` : 'Not logged, counted as average', fSleep], ['flame', 'Recent training', loadMin ? `${Math.round(loadMin)} min in 2 days` : 'Rested for 2 days', fLoad], ['calendar', 'Days in a row', run ? `${run} day${run === 1 ? '' : 's'} at the studio` : 'Not in yet today', fRun]];
+  return card('s4 k-ready', `${head('Ready to train?', pill('Today'))}<div class="rd rd-${cls}"><div class="rd-top"><b style="--v:${(r / 100).toFixed(2)}">${r}</b><div><strong>${word}</strong><small>${esc(adv)}</small></div></div>
+    <ul>${rows.map(([icn, l, txt, f]) => `<li><span class="st-ic">${ic(icn)}</span><div><b>${l}</b><small>${esc(txt)}</small></div>${meter(Math.round(f * 100), 100)}</li>`).join('')}</ul></div>`, i);
+}
+
+// Calorie maintenance: what keeps the member's weight steady, their target, and what they've actually eaten.
+function maintCard(S, i) {
+  const T = S.T; if (!T.tdee) return card('s4 k-maint', `${head('Calorie maintenance')}${empty(`Add your ${(T.missing || []).join(', ') || 'details'} to see the calories that keep your weight steady.`, 'settings', 'Open settings')}`, i);
+  const days = S.last7.filter(d => S.food(d).length >= 2); const avg = days.length ? days.reduce((t, d) => t + S.food(d).reduce((a, f) => a + (Number(f.kcal) || 0), 0), 0) / days.length : null;
+  const lo = Math.min(T.kcal, T.tdee, avg || T.kcal) * 0.85, hi = Math.max(T.kcal, T.tdee, avg || T.tdee) * 1.1; const at = v => ((v - lo) / (hi - lo) * 100).toFixed(1);
+  const diff = avg != null ? Math.round(avg - T.tdee) : null; const kgWk = diff != null ? Math.round(Math.abs(diff) * 7 / 7700 * 10) / 10 : 0;
+  const msg = diff == null ? 'Log your meals for a few days to compare what you eat with what you need.' : Math.abs(diff) < 100 ? 'You are eating at maintenance. Your weight should hold steady.'
+    : diff < 0 ? `You eat about ${fmtN(-diff)} kcal a day below maintenance: roughly ${kgWk} kg a week down.` : `You eat about ${fmtN(diff)} kcal a day above maintenance: roughly ${kgWk} kg a week up.`;
+  const goal = (GOALS.find(g => g[0] === S.H.goal_kind) || GOALS[1])[1];
+  return card('s4 k-maint', `${head('Calorie maintenance', pill('7 days'))}<div class="mt-n"><div><small>Maintenance</small><b>${fmtN(T.tdee)}<i> kcal</i></b></div><div><small>Your target</small><b>${fmtN(T.kcal)}<i> kcal</i></b><em>${esc(goal)}</em></div></div>
+    <div class="mt-scale" role="img" aria-label="Maintenance ${T.tdee} kcal, target ${T.kcal} kcal${avg ? `, you average ${Math.round(avg)} kcal` : ''}"><i class="mt-tg" style="left:${at(T.kcal)}%"></i><i class="mt-mn" style="left:${at(T.tdee)}%"></i>${avg ? `<i class="mt-you" style="left:${at(avg)}%"><span>You ${fmtN(avg)}</span></i>` : ''}</div>
+    <div class="mt-leg"><span><i class="mt-tg"></i>Target</span><span><i class="mt-mn"></i>Maintenance</span>${avg ? '<span><i class="mt-you"></i>Your average</span>' : ''}</div><p class="muted">${esc(msg)}</p>`, i);
+}
+
+// Muscle recovery: hours since each group was last trained (a group needs about 48 to 72 hours).
+const REC_GROUPS = [['Chest', ['chest']], ['Shoulders', ['shoulders']], ['Arms', ['biceps', 'triceps', 'forearms']], ['Back', ['back']], ['Core', ['core']], ['Legs', ['quads', 'hamstrings', 'glutes', 'calves']]];
+function recoveryCard(S, i) {
+  const last = {}; const byId = C.D.plans.reduce((m, p) => m.set(p.id, p), new Map());
+  for (const l of C.D.logs) { if (!(l.items || []).length) continue; const p = byId.get(l.plan_id); const day = p && p.days && p.days[l.day_no]; if (!day) continue;
+    for (const k of musclesFor(day)) if (!last[k] || l.done_on > last[k]) last[k] = l.done_on; }
+  const ago = d => d ? Math.round((parse(S.t) - parse(d)) / 864e5) : null;
+  const rows = REC_GROUPS.map(([g, ks]) => { const d = ks.map(k => last[k]).filter(Boolean).sort().pop(); const n = ago(d);
+    const st = n == null ? ['ready', 'Ready', 'Not trained lately'] : n === 0 ? ['fresh', 'Just trained', 'Trained today'] : n === 1 ? ['rec', 'Recovering', 'Trained yesterday'] : n === 2 ? ['near', 'Almost ready', '2 days ago'] : ['ready', 'Ready', `${n} days ago`];
+    return { g, n, st }; });
+  const ready = rows.filter(r => r.st[0] === 'ready').map(r => r.g); const rest = rows.filter(r => r.st[0] === 'fresh' || r.st[0] === 'rec').map(r => r.g);
+  const m = {}; for (const [k, d] of Object.entries(last)) { const n = ago(d); if (n != null && n <= 2) m[k] = 3 - n; }
+  const tip = ready.length ? `Ready today: ${ready.join(', ')}.${rest.length ? ` Give ${rest.join(' and ')} another day.` : ''}` : 'Everything is still recovering. A light day or mobility work fits best.';
+  return card('s8 k-rec', `${head('Muscle recovery', '<small class="muted">48 to 72 hours between hard sessions</small>')}<div class="mr">${body(m, { sex: S.sex })}
+    <div><ul class="mr-l">${rows.map(r => `<li class="rc-${r.st[0]}"><b>${r.g}</b><span>${r.st[1]}</span><small>${r.st[2]}</small></li>`).join('')}</ul><p class="mr-tip">${ic('bolt')}${esc(tip)}</p></div></div>`, i);
 }
 
 /* ---------------- Progress ---------------- */
@@ -511,14 +561,35 @@ function vCommunity(S) {
   const waterDays = S.week.filter(d => (S.day(d).water_ml || 0) >= S.goals.water).length; const mealDays = S.week.filter(d => new Set(S.food(d).map(f => f.meal)).size >= 3).length; const fullW = S.week.filter(d => S.fullDay(d)).length;
   const ch = [['check', `16 visits in ${new Date().toLocaleDateString('en-IN', { month: 'long' })}`, vm, 16, 'visits'], ['workouts', '3 full workouts this week', fullW, 3, 'workouts'], ['drop', 'Water goal on 5 days this week', waterDays, 5, 'days'], ['leaf', 'Log 3 meals a day, 4 days this week', mealDays, 4, 'days']];
   const plans = (cs && cs.plans) || C.D.plans.map(p => ({ id: p.id, title: p.title, level: p.level, n: null }));
-  return `${pageHead('Community', 'Train alongside the studio. You are not alone on this journey.')}
+  // XP: the server's numbers when the board is on, else the same rules worked out here.
+  const B = S.X.board; const src = { visits: C.D.visits, logs: C.D.logs, food: S.X.food, kcalTarget: S.T.kcal || null };
+  const parts = (B && B.me && B.me.parts) || partsSince(src, addDays(S.t, -29)); const monthXp = B && B.me ? B.me.xp : xpOf(parts);
+  const total = B && B.total != null ? B.total : xpOf(partsSince(src, '2024-01-01')); const L = levelOf(total, S.sex);
+  return `${pageHead('Community', 'Level up by showing up. Every check-in, workout and well-planned meal counts.')}
   <div class="g">
-    ${card('s8 k-chero', `<img src="${photo('floor-wide', false)}" alt="" loading="lazy"><div><h2>Join a studio that moves together.</h2><p>Follow the same plans as other members, take on this month's challenges and celebrate every win.</p>${go('workouts', 'Explore plans', 'plans', 'btn-a')}</div>`, 0)}
-    ${card('s4 k-glance', `${head('Studio at a glance')}${cs ? `<div class="gl">${[['community', 'Active members', cs.active, ''], ['check', 'Check-ins, last 7 days', cs.week, dl(cs.week, cs.week_prev)], ['workouts', 'Workouts logged, 7 days', cs.workouts, dl(cs.workouts, cs.workouts_prev)], ['activity', 'In today', cs.today, '']].map(([i, l, v, d]) => `<div><span class="st-ic">${ic(i)}</span><b>${fmtN(v)}</b><small>${l}</small>${d ? `<em class="${d[0] === '+' ? 'up' : 'dn'}">${d}</em>` : ''}${l === 'Check-ins, last 7 days' && cs.days ? mini(cs.days.map(x => x.n)) : ''}</div>`).join('')}</div>` : '<p class="muted">Studio numbers appear here once the gym turns them on.</p>'}`, 1)}
-    ${card('s12 k-groups', `${head('Popular plans', go('workouts', 'View all', 'plans'))}<div class="grp">${plans.map(p => `<article><img src="${photo(LEVEL_PHOTO[p.level] || 'machines')}" alt="" loading="lazy">${p.n != null ? `<span class="cnt">${p.n} member${p.n === 1 ? '' : 's'}</span>` : ''}<div><small>${esc((WORKOUT_LEVELS[p.level] || {}).label || '')}</small><b>${esc(p.title)}</b><p>${p.n ? `${p.n} member${p.n === 1 ? '' : 's'} trained with it in the last 30 days.` : 'Be one of the first to train with it.'}</p><button type="button" class="btn-g sm" data-act="trOpen" data-id="${esc(p.id)}" data-day="0">Open plan</button></div></article>`).join('')}</div>`, 2)}
-    ${card('s8 k-ch', `${head('Challenges', '<small class="muted">yours this week and month</small>')}<ul class="chl">${ch.map(([i, l, v, of, u]) => `<li class="${v >= of ? 'won' : ''}"><span class="st-ic">${ic(v >= of ? 'star' : i)}</span><div><b>${esc(l)}</b><small>${Math.min(v, of)} of ${of} ${u}${v >= of ? ', done' : ''}</small></div>${meter(v, of)}</li>`).join('')}</ul>`, 3)}
-    ${card('s4 k-off', `${head('Studio offers', go('membership', 'View all', 'offers'))}${C.D.offers.length ? `<ul class="offs">${C.D.offers.slice(0, 3).map(o => `<li>${o.tag ? `<small>${esc(o.tag)}</small>` : ''}<b>${esc(o.title)}</b>${o.valid_until ? `<span>Till ${esc(fmtShort(o.valid_until))}</span>` : ''}</li>`).join('')}</ul>` : '<p class="muted">No offers right now.</p>'}`, 4)}
+    ${card('s8 k-lvl', `<div class="lv"><div class="lv-hero"><img src="/media/wall/${L.art}-m.webp" alt="" decoding="async"><div class="lv-txt"><small>Level ${L.n} of 8</small><h2>${esc(L.name)}</h2>
+      <b class="lv-xp">${fmtN(total)}<i> XP</i></b><div class="lv-bar" style="--p:${L.p.toFixed(3)}" role="img" aria-label="${L.next ? `${L.toGo} XP to ${L.next.name}` : 'Top level reached'}"><i></i></div>
+      <span>${L.next ? `${fmtN(L.toGo)} XP to <b>${esc(L.next.name)}</b>` : 'Top level reached. Respect.'}</span></div></div>
+      <ol class="lv-ladder">${L.all.map(x => `<li class="${x.n < L.n ? 'got' : x.n === L.n ? 'now' : 'locked'}" title="${esc(x.name)}: ${fmtN(x.at)} XP"><span class="lv-th"><img src="/media/wall/${x.art}-m.webp" alt="" loading="lazy" decoding="async">${x.n > L.n ? ic('lock') : ''}</span><b>${esc(x.name)}</b><small>${x.at ? `${fmtN(x.at)} XP` : 'Start'}</small></li>`).join('')}</ol></div>`, 0)}
+    ${card('s4 k-board', `${head('Top members', pill('30 days'))}${boardList(B, S, monthXp)}`, 1)}
+    ${card('s4 k-earn', `${head('Your XP', `<small class="muted">${fmtN(monthXp)} in 30 days</small>`)}<ul class="earn">${RULES.map(([k, icn, l, pts]) => `<li class="${parts[k] ? '' : 'zero'}"><span class="st-ic">${ic(icn)}</span><div><b>${esc(l)}</b><small>${pts} XP each</small></div><em>${parts[k] || 0} × ${pts}</em><strong>${fmtN((parts[k] || 0) * pts)}</strong></li>`).join('')}</ul>`, 2)}
+    ${card('s4 k-ch', `${head('Challenges', '<small class="muted">this week and month</small>')}<ul class="chl">${ch.map(([i, l, v, of, u]) => `<li class="${v >= of ? 'won' : ''}"><span class="st-ic">${ic(v >= of ? 'star' : i)}</span><div><b>${esc(l)}</b><small>${Math.min(v, of)} of ${of} ${u}${v >= of ? ', done' : ''}</small></div>${meter(v, of)}</li>`).join('')}</ul>`, 3)}
+    ${card('s4 k-glance', `${head('Studio at a glance')}${cs ? `<div class="gl">${[['community', 'Active members', cs.active, ''], ['check', 'Check-ins, last 7 days', cs.week, dl(cs.week, cs.week_prev)], ['workouts', 'Workouts logged, 7 days', cs.workouts, dl(cs.workouts, cs.workouts_prev)], ['activity', 'In today', cs.today, '']].map(([i, l, v, d]) => `<div><span class="st-ic">${ic(i)}</span><b>${fmtN(v)}</b><small>${l}</small>${d ? `<em class="${d[0] === '+' ? 'up' : 'dn'}">${d}</em>` : ''}${l === 'Check-ins, last 7 days' && cs.days ? mini(cs.days.map(x => x.n)) : ''}</div>`).join('')}</div>` : '<p class="muted">Studio numbers appear here once the gym turns them on.</p>'}`, 4)}
+    ${card('s8 k-groups', `${head('Popular plans', go('workouts', 'View all', 'plans'))}<div class="grp">${plans.map(p => `<article><img src="${photo(LEVEL_PHOTO[p.level] || 'machines')}" alt="" loading="lazy">${p.n != null ? `<span class="cnt">${p.n} member${p.n === 1 ? '' : 's'}</span>` : ''}<div><small>${esc((WORKOUT_LEVELS[p.level] || {}).label || '')}</small><b>${esc(p.title)}</b><p>${p.n ? `${p.n} member${p.n === 1 ? '' : 's'} trained with it in the last 30 days.` : 'Be one of the first to train with it.'}</p><button type="button" class="btn-g sm" data-act="trOpen" data-id="${esc(p.id)}" data-day="0">Open plan</button></div></article>`).join('')}</div>`, 5)}
+    ${card('s4 k-off', `${head('Studio offers', go('membership', 'View all', 'offers'))}${C.D.offers.length ? `<ul class="offs">${C.D.offers.slice(0, 3).map(o => `<li>${o.tag ? `<small>${esc(o.tag)}</small>` : ''}<b>${esc(o.title)}</b>${o.valid_until ? `<span>Till ${esc(fmtShort(o.valid_until))}</span>` : ''}</li>`).join('')}</ul>` : '<p class="muted">No offers right now.</p>'}`, 6)}
   </div>`;
+}
+
+// The 30-day board: rank, name (only for members who chose to show it), level and XP. The member's own row stands out.
+function boardList(B, S, monthXp) {
+  if (!B) return `<p class="muted">The studio board appears here once the gym turns it on. Your level and XP already count.</p>`;
+  const row = (r, me) => { const L = levelOf(r.total || 0, me ? S.sex : 'male'); const nm = me ? 'You' : r.name || 'JARIN member';
+    return `<li class="${me ? 'me' : ''}${r.rank <= 3 ? ` top${r.rank}` : ''}"><span class="lb-r">${r.rank === 1 ? ic('crown') : r.rank}</span><span class="lb-av">${esc(String((me ? S.m.name : r.name) || 'J').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase())}</span><div><b>${esc(nm)}</b><small>${esc(L.name)}</small></div><em>${fmtN(r.xp)}<i> XP</i></em></li>`; };
+  const top = B.top || []; const inTop = top.some(r => r.me);
+  const shown = !!(S.H.show_on_board);
+  return `${top.length ? `<ol class="lb">${top.map(r => row(r, r.me)).join('')}${!inTop && B.me ? `<li class="gap" aria-hidden="true">…</li>${row({ ...B.me, name: null }, true)}` : ''}</ol>` : '<p class="muted">Nobody has earned XP in the last 30 days yet. Be the first.</p>'}
+    <p class="lb-me">${B.me ? `You are <b>#${B.me.rank}</b> of ${fmtN(B.members)} this month.` : monthXp ? '' : 'Check in or finish a workout to get on the board.'}</p>
+    <label class="sw"><input type="checkbox" data-app="boardName" ${shown ? 'checked' : ''}><span></span>Show my first name on the board</label>`;
 }
 
 /* ---------------- Membership and Settings ---------------- */
@@ -636,7 +707,12 @@ document.addEventListener('input', e => {
   if (FA.includes(n)) e.target.classList.remove('fa-on');
   foodTotal(f);
 });
-document.addEventListener('change', e => {
+document.addEventListener('change', async e => {
+  // Community board: show or hide the member's first name, then reload the board.
+  if (e.target.matches('[data-app="boardName"]') && C) { const on = e.target.checked; e.target.disabled = true;
+    try { await saveHealth({ show_on_board: on }); const r = await supabase.rpc('community_board'); if (!r.error) C.D.x.board = r.data; C.toast(on ? 'Your first name now shows on the board' : 'Your name is hidden on the board'); }
+    catch (err) { e.target.checked = !on; C.toast(C.friendly ? C.friendly(err) : 'Could not save. Try again.'); }
+    C.rerender(); return; }
   const f = e.target.closest('form[data-form="food"]'); if (!f) return;
   if (e.target.name === 'auto') { autoFill(e.target.checked); const x = findFood(f.food.value); if (e.target.checked && x) fillFood(f, x); return; }
   // Leaving the food box with a partial name ("chapa") picks the first library match.
