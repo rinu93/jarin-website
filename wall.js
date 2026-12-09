@@ -1,4 +1,5 @@
-// Member app backdrop: ChatGPT's JARIN workout wallpapers (black and copper, portrait, no text in the art).
+// Member app backdrop: ChatGPT's JARIN workout wallpapers (black and copper, portrait, no text in the art),
+// or the studio photos for female members.
 // Workouts and the dashboard follow today's session (push day, grip, cardio, core); other pages have a fixed picture.
 // The layer lives outside the app root, so page redraws don't reload it; a new picture crossfades in once
 // it has decoded. Phones get a smaller file. Crop points come from the kit's wallpapers.json.
@@ -16,17 +17,20 @@ export function wallFor(text) {
   return null;
 }
 
+// ChatGPT's set shows male physiques, so female members get the studio photos (equipment only, no people)
+// in the same slots until a matching female set exists.
+const FEM = { 'shoulders-triceps': 'studio-rack', 'forearms-grip': 'studio-dumbbells', 'show-up': 'studio-strength', 'cardio-conditioning': 'studio-cardio', 'core-stability': 'studio-hiit' };
 const src = pic => `/media/wall/${pic}${innerWidth < 760 ? '-m' : ''}.webp`;
 
-export function setWall(page, workout = '') {
+export function setWall(page, workout = '', sex = 'male') {
   if (!box) {
     box = document.createElement('div'); box.className = 'ja-wall'; box.setAttribute('aria-hidden', 'true');
     box.innerHTML = '<i></i><i></i><b></b>'; document.body.prepend(box);
   }
-  const pic = ((page === 'workouts' || page === 'dashboard') && wallFor(workout)) || PAGE[page] || 'show-up';
+  const art = ((page === 'workouts' || page === 'dashboard') && wallFor(workout)) || PAGE[page] || 'show-up'; const pic = sex === 'female' ? FEM[art] : art;
   if (pic === cur) return; cur = pic;
   const [a, b] = box.querySelectorAll('i'); const front = a.classList.contains('on') ? a : b.classList.contains('on') ? b : null; const back = front === a ? b : a;
   const img = new Image(); img.src = src(pic);
-  const show = () => { if (cur !== pic) return; back.style.backgroundImage = `url("${img.src}")`; back.style.setProperty('--pos', POS[pic]); back.classList.add('on'); if (front) front.classList.remove('on'); };
+  const show = () => { if (cur !== pic) return; back.style.backgroundImage = `url("${img.src}")`; back.style.setProperty('--pos', POS[pic] || 'center'); back.classList.toggle('studio', pic.startsWith('studio-')); back.classList.add('on'); if (front) front.classList.remove('on'); };
   (img.decode ? img.decode() : Promise.resolve()).then(show, show);
 }

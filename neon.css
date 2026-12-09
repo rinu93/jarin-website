@@ -9,7 +9,8 @@
 body.in-app .ja-wall{display:block}
 .ja-wall i{position:absolute;inset:-2%;background:var(--pos,center)/cover no-repeat;opacity:0;transform:scale(1.03);transition:opacity 1.1s ease,transform 8s ease-out;filter:saturate(1.1) contrast(1.05)}
 /* Wide screens: the portrait art stands at full height on the right and fades into the black page on its left. */
-@media (min-aspect-ratio:4/5){.ja-wall i{inset:0 0 0 auto;width:min(100vw,calc(100vh * 941 / 1672 * 1.7));background-position:right center;background-size:cover;
+@media (min-aspect-ratio:4/5){.ja-wall i.studio{inset:-2%;width:auto;background-position:center;-webkit-mask:none;mask:none}
+  .ja-wall i:not(.studio){inset:0 0 0 auto;width:min(100vw,calc(100vh * 941 / 1672 * 1.7));background-position:right center;background-size:cover;
   -webkit-mask:linear-gradient(90deg,transparent,#000 38%);mask:linear-gradient(90deg,transparent,#000 38%)}}
 .ja-wall i.on{opacity:1;transform:scale(1)}
 .ja-wall b{position:absolute;inset:0;background:
@@ -155,3 +156,54 @@ body.in-app .tm{display:block}
 @media (prefers-reduced-transparency:reduce){
   .ja{--glass:rgba(22,18,16,.94);--glass-2:rgba(30,25,22,.96)} .tm-p,.tm-fab{background:#16120F;-webkit-backdrop-filter:none;backdrop-filter:none}
 }
+
+/* First sign-in: pick the body the app shows. */
+.sx{position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:20px;background:rgba(4,4,6,.62);-webkit-backdrop-filter:blur(24px) saturate(1.3);backdrop-filter:blur(24px) saturate(1.3);overflow:auto}
+.sx-in{width:min(560px,100%);display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:28px 22px 22px;border-radius:28px;background:rgba(14,12,12,.7);border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.sx h2{font-size:clamp(22px,4vw,28px)}
+.sx p{margin:0;max-width:42ch;color:#C9C0B8}
+.sx small{color:var(--mut)}
+.sx-o{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;margin:8px 0 4px}
+.sx-o button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 10px 16px;border-radius:22px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);transition:border-color .25s,background .25s,transform .25s}
+.sx-o button:hover,.sx-o button:focus-visible{border-color:var(--acc);background:color-mix(in oklab,var(--acc) 12%,transparent);transform:translateY(-2px)}
+.sx-o img{width:100%;max-width:170px;height:auto;filter:drop-shadow(0 0 18px color-mix(in oklab,var(--acc) 35%,transparent))}
+.sx-o b{font:700 17px var(--display)}
+.sx-o button:disabled{opacity:.6;cursor:progress}
+
+/* Female figure: front and back statues with each muscle's cut-out lit. */
+.tr-fem{aspect-ratio:1024/768}
+.trf{position:absolute;inset:0;display:flex}
+.trf-face{position:relative;flex:1 1 50%;aspect-ratio:2/3;align-self:center;transform:scale(1.14)}
+.trf-face img{position:absolute;display:block;pointer-events:none}
+.trf-base{inset:0;width:100%;height:100%}
+.trf-face img:not(.trf-base){mix-blend-mode:screen;transition:opacity .6s ease;filter:saturate(1.2) drop-shadow(0 0 6px color-mix(in oklab,var(--acc-2) 60%,transparent))}
+.trf .todo{filter:grayscale(.6) brightness(.8)}
+@media (prefers-reduced-motion:no-preference){
+  .trf img.burst{animation:trfIn 1.1s cubic-bezier(.16,1,.3,1) both}
+  .tr-fem.is-done .lit{animation:trGlow 3.2s ease-in-out infinite}
+}
+@keyframes trfIn{0%{opacity:0;transform:scale(.7)}45%{opacity:1;transform:scale(1.12);filter:brightness(1.8)}100%{transform:none}}
+.tr-fem.celebrate::after{content:none}
+
+/* Laptops: the side menu is an icon rail that slides out with labels when the cursor arrives (as on the owner
+   dashboard); the page dims behind it. Phones keep the menu button and drawer. */
+@media (min-width:861px){
+  .ja,.ja.collapsed{grid-template-columns:84px minmax(0,1fr)}
+  .ja>.sb{position:fixed;left:0;top:0;bottom:0;height:auto;width:84px;z-index:60;overflow:hidden;padding:22px 14px;
+    transition:width .45s cubic-bezier(.16,1,.3,1),box-shadow .45s,background .45s}
+  .ja-main{grid-column:2}
+  .tb-side{display:none}
+  .sb .sb-nav{overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+  .sb .sb-nav button,.sb .sb-out{white-space:nowrap;min-height:42px}
+  .sb .sb-brand>span:last-child,.sb .sb-nav span,.sb .sb-out span{opacity:0;translate:-10px 0;transition:opacity .25s,translate .45s cubic-bezier(.16,1,.3,1)}
+  .sb .sb-streak{white-space:nowrap;overflow:hidden;transition:padding .45s}
+  .sb:not(:hover):not(:focus-within) .sb-streak{padding:12px 6px;text-align:center}
+  .sb:not(:hover):not(:focus-within) .sb-streak :is(p,small,.sb-dots){display:none}
+  .sb:not(:hover):not(:focus-within) .sb-streak b{font-size:20px}
+  .sb:not(:hover):not(:focus-within) .sb-streak b i{display:block;font-size:10px}
+  .ja .sb:is(:hover,:focus-within){width:260px;background:rgba(8,8,10,.86)!important;box-shadow:40px 0 80px -20px rgba(0,0,0,.85)}
+  .sb:is(:hover,:focus-within) .sb-brand>span:last-child,.sb:is(:hover,:focus-within) .sb-nav span,.sb:is(:hover,:focus-within) .sb-out span{opacity:1;translate:0 0;transition-delay:.06s}
+  .ja-main{transition:filter .45s}
+  .ja:has(.sb:hover) .ja-main{filter:brightness(.45) blur(1px)}
+}
+@media (min-width:861px) and (prefers-reduced-motion:reduce){ .ja>.sb,.sb span,.ja-main{transition:none!important} }

@@ -114,7 +114,7 @@ function build() {
   const goals = { water: H.water_goal_ml || 2500, steps: H.step_goal || 8000, sleep: H.sleep_goal_min || 480, move: 300, exercise: 45, days: Number((D.plans.find(p => p.unlocked) || {}).days_per_week) || 4 };
   const fullDay = d => (burn.get(d) || { logs: [] }).logs.some(l => l.total && (l.items || []).length >= l.total);
   const b0 = { kcal: 0, min: 0, sets: 0, byKind: { strength: 0, cardio: 0, mobility: 0 }, logs: [] };
-  return { m, X, H, T, t, kg, kgKnown: !!(wlog.length || m.weight_kg), wlog, daily, burn: d => burn.get(d) || b0, food: d => food.get(d) || [], plans, ws, week, lastWeek, last7, visits, goals, fullDay,
+  return { m, X, H, T, sex: H.sex === 'female' ? 'female' : 'male', t, kg, kgKnown: !!(wlog.length || m.weight_kg), wlog, daily, burn: d => burn.get(d) || b0, food: d => food.get(d) || [], plans, ws, week, lastWeek, last7, visits, goals, fullDay,
     day: d => daily.get(d) || {}, cur: current(D.plans, D.logs) };
 }
 
@@ -223,7 +223,7 @@ function vDashboard(S) {
   return `<div class="g">
     ${card('s6 hero', `<div class="hero-t"><span class="hi">${greet()}, ${esc(C.first)}</span><h2>Fitness overview <span class="hero-ic">${ic('activity')}</span></h2>
       <p>${trained ? 'You are doing great. Keep pushing your limits and stay consistent.' : 'Tick off a workout and the muscles you train light up on the body map.'}</p>
-      ${progress(S.today, S.wk)}<div class="sts">${stat('flame', 'Burnt', fmtN(wkBurn), 'kcal', 'this week')}${stat('check', 'Visits', vm, '', 'this month')}${stat('membership', 'Membership', left == null ? '—' : Math.max(0, left), left == null ? '' : 'days', left == null ? 'no plan yet' : left < 0 ? 'ended' : 'left', left != null && left <= 7 ? 'warn' : '')}</div></div>${body(C7, { today: S.today })}`, 0)}
+      ${progress(S.today, S.wk)}<div class="sts">${stat('flame', 'Burnt', fmtN(wkBurn), 'kcal', 'this week')}${stat('check', 'Visits', vm, '', 'this month')}${stat('membership', 'Membership', left == null ? '—' : Math.max(0, left), left == null ? '' : 'days', left == null ? 'no plan yet' : left < 0 ? 'ended' : 'left', left != null && left <= 7 ? 'warn' : '')}</div></div>${body(C7, { today: S.today, sex: S.sex })}`, 0)}
     ${card('s3 k-act', `${head('Activity progress', pill('Today'))}<div class="ring-c">${rings([{ v: bt.kcal, of: S.goals.move, label: 'Move' }, { v: bt.min, of: S.goals.exercise, label: 'Exercise' }, { v: st, of: S.goals.steps, label: 'Steps' }], { size: 150 })}<span class="ring-mid">${ic('run')}</span></div>
       <ul class="leg3">${[['flame', 'Move', bt.kcal, S.goals.move, 'kcal'], ['timer', 'Exercise', bt.min, S.goals.exercise, 'min'], ['steps', 'Steps', st, S.goals.steps, '']].map(([i, l, v, of, u], k) => `<li class="a${k}"><span class="st-ic">${ic(i)}</span><span>${l}</span><b>${fmtN(v)}<small> / ${of >= 1000 ? fmtN(of / 1000) + 'k' : of}</small></b><small>${u || 'steps'}</small></li>`).join('')}</ul>`, 1)}
     ${macroCard(S, S.t, 2)}
@@ -295,7 +295,7 @@ function vWorkouts(S) {
   const recent = [...C.D.logs].sort((a, b) => b.done_on.localeCompare(a.done_on)).slice(0, 4);
   return `<div class="g">
     ${card('s6 hero hero-w', `<div class="hero-t"><span class="hi">Let's train, ${esc(C.first)}</span><h2>Workout plan <span class="hero-ic">${ic('workouts')}</span></h2><p>${plan ? esc(plan.title + (plan.summary ? '. ' + plan.summary : '')) : 'Stay consistent. Train smart. Build strength that lasts.'}</p>
-      ${progress(S.today, S.wk)}<div class="sts">${stat('workouts', 'Workouts done', full, '', 'this month')}${stat('timer', 'Training time', hm(mins), '', 'this month')}${stat('check', 'Exercises', month.reduce((t, l) => t + l.items.length, 0), '', 'ticked this month')}</div></div>${S.today ? body(load(C.D.plans, C.D.logs, addDays(S.t, -6)), { today: S.today }) : `<div class="hero-img"><img src="${photo(LEVEL_PHOTO[plan && plan.level] || 'dumbbell-row', false)}" alt="" loading="lazy"></div>`}`, 0)}
+      ${progress(S.today, S.wk)}<div class="sts">${stat('workouts', 'Workouts done', full, '', 'this month')}${stat('timer', 'Training time', hm(mins), '', 'this month')}${stat('check', 'Exercises', month.reduce((t, l) => t + l.items.length, 0), '', 'ticked this month')}</div></div>${S.today ? body(load(C.D.plans, C.D.logs, addDays(S.t, -6)), { today: S.today, sex: S.sex }) : `<div class="hero-img"><img src="${photo(LEVEL_PHOTO[plan && plan.level] || 'dumbbell-row', false)}" alt="" loading="lazy"></div>`}`, 0)}
     ${card('s6 k-tw', todayCard, 1)}
     ${muscleCard(S, 'me', 's12 k-fx', 2)}
     ${card('s3 k-split', `${head('Weekly split')}${split.length ? `<ul class="split">${split.map(x => `<li class="${x.done ? 'done' : ''} ${x.next ? 'next' : ''}"><i></i><span>${esc(x.t)}</span>${x.done ? ic('check') : x.next ? '<em>Next</em>' : ''}</li>`).join('')}</ul>` : empty('Your plan days appear here.')}`, 2)}
@@ -465,7 +465,7 @@ function vProgress(S) {
     ${card('s8 k-perf', `${head('Performance overview', pill('Week'))}<div class="perf"><div>${stat('workouts', 'Workouts', wN, '', `${wN - wL >= 0 ? '+' : '−'}${Math.abs(wN - wL)} vs this point last week`)}${stat('timer', 'Training time', hm(mN), '', `${mN - mL >= 0 ? '+' : '−'}${hmTxt(Math.abs(mN - mL))} vs this point last week`)}
       <div class="cmp" role="img" aria-label="${wN} workouts this week, ${wL} by this day last week">${[['This week', wN, ''], ['By this day last week', wL, 'ghost']].map(([l, v, c]) => `<div class="${c}"><small>${l}</small>${meter(v, Math.max(wN, wL, S.goals.days, 1), c)}<em>${v}</em></div>`).join('')}</div></div>
       <div class="perf-c">${line([{ vals: thisW }, { vals: lastW, cls: 'ghost' }], WD.map(x => x.slice(0, 3)), { h: 190, fmt: v => `${Math.round(v)} min` })}<div class="leg2"><span><i></i>This week</span><span><i class="ghost"></i>Last week</span></div></div></div>`, 1)}
-    ${card('s4 k-map', `${head('Muscles trained', pill('30 days'))}${body(load(C.D.plans, C.D.logs, addDays(S.t, -29)))}`, 2)}
+    ${card('s4 k-map', `${head('Muscles trained', pill('30 days'))}${body(load(C.D.plans, C.D.logs, addDays(S.t, -29)), { sex: S.sex })}`, 2)}
     ${muscleCard(S, 'me', 's12 k-fx', 2)}
     ${card('s6 k-bm', `${head('Body metrics', '<small class="muted">change in 30 days</small>')}<ul class="bm">${metrics.map(x => `<li><span class="st-ic">${ic(x.i)}</span><b>${x.l}</b><span class="v">${x.last ? `${x.last.v}<i> ${x.u}</i>` : '—'}</span><span class="dlt ${x.d == null ? '' : x.d <= 0 ? 'dn' : 'up'}">${x.d == null ? '' : `${x.d > 0 ? '+' : '−'}${Math.abs(x.d)} ${x.u}`}</span><span class="spark">${x.s.length > 1 ? spark(x.s.slice(-12).map(p => p.v)) : ''}</span></li>`).join('')}
       <li><span class="st-ic">${ic('user')}</span><b>BMI</b><span class="v">${bmiV ?? '—'}</span><span class="dlt">${bmiV ? (bmiV < 18.5 ? 'Under' : bmiV < 25 ? 'Healthy' : bmiV < 30 ? 'Over' : 'High') : ''}</span><span></span></li></ul>
@@ -478,7 +478,7 @@ function vProgress(S) {
 
 
 // Weekly overview card: figure behind frosted tiles, numbers from standard training formulas (see fitcard.js).
-const muscleCard = (S, id, cls, i) => card(cls, fitCard({ id, sex: S.H.sex === 'female' ? 'female' : 'male', who: 'you', s: weekStats(C.D.plans, C.D.logs, { plan: S.cur && S.cur.plan, today: S.t, kg: S.kg }) }), i);
+const muscleCard = (S, id, cls, i) => card(cls, fitCard({ id, sex: S.sex, who: 'you', s: weekStats(C.D.plans, C.D.logs, { plan: S.cur && S.cur.plan, today: S.t, kg: S.kg }) }), i);
 
 /* ---------------- Community ---------------- */
 function vCommunity(S) {
@@ -511,6 +511,15 @@ function vSettings(S) {
 
 const VIEWS = { dashboard: vDashboard, activity: vActivity, workouts: vWorkouts, nutrition: vNutrition, sleep: vSleep, health: vHealth, progress: vProgress, community: vCommunity, membership: vMembership, settings: vSettings };
 
+// First sign-in: the member picks the body the app shows them (figures, muscle card, wallpapers).
+// Saved to their health profile; they can change it later under Settings, Profile and goals.
+function sexPicker() {
+  const opt = (v, l) => `<button type="button" data-app="sex" data-v="${v}"><img src="/media/body/hero-${v === 'female' ? 'female-front' : 'male-front'}.webp" alt="" width="256" height="384"><b>${l}</b></button>`;
+  return `<div class="sx" role="dialog" aria-modal="true" aria-labelledby="sxT"><div class="sx-in"><h2 id="sxT">Welcome to JARIN, ${esc(C.first)}</h2>
+    <p>Which body should your app show? We use it for your muscle map, workout figures and calorie estimates.</p>
+    <div class="sx-o">${opt('male', 'Male')}${opt('female', 'Female')}</div><small>You can change this any time in Settings.</small></div></div>`;
+}
+
 /* ---------------- render ---------------- */
 let lastPage = null;
 export function renderApp(root, ctx) {
@@ -520,9 +529,9 @@ export function renderApp(root, ctx) {
   document.body.classList.add('in-app');
   root.innerHTML = `<div class="ja ${ui.collapsed ? 'collapsed' : ''} ${ui.drawer ? 'drawer' : ''}">${DEFS}${sidebar(S)}<div class="scrim" data-app="drawer"></div>
     <div class="ja-main">${topbar(S)}<main class="pg ${fresh ? 'enter' : ''}" id="pg" data-page="${ui.page}">${VIEWS[ui.page](S)}</main>
-    <footer class="ja-f"><span>© ${new Date().getFullYear()} ${esc(BRAND)}</span><span>Calories, distance and sleep scores are estimates.</span></footer></div></div>`;
+    <footer class="ja-f"><span>© ${new Date().getFullYear()} ${esc(BRAND)}</span><span>Calories, distance and sleep scores are estimates.</span></footer></div></div>${S.H.sex ? '' : sexPicker()}`;
   const wt = S.cur ? workoutText(S.cur.plan.days[S.cur.day]) : '';
-  animate(root, fresh); afterFitCards(root); setWall(ui.page, wt); mountTimer();
+  animate(root, fresh); afterFitCards(root); setWall(ui.page, wt, S.sex); mountTimer();
   setSession({ active: !!(S.cur && S.cur.log && S.today && S.today.p > 0 && S.today.p < 1), cardio: wallFor(wt) === 'cardio-conditioning' });
 }
 
@@ -557,6 +566,7 @@ document.addEventListener('click', async e => {
     if (a === 'drawer') { ui.drawer = !ui.drawer; rerender(); }
     if (a === 'pm') { ui.pm = !ui.pm; rerender(); }
     if (a === 'bodyForm') { ui.bodyForm = !ui.bodyForm; rerender(); }
+    if (a === 'sex') { el.closest('.sx').querySelectorAll('button').forEach(b => { b.disabled = true; }); await saveHealth({ sex: el.dataset.v === 'female' ? 'female' : 'male' }); C.toast(el.dataset.v === 'female' ? 'Showing the female figure' : 'Showing the male figure'); rerender(); }
     if (a === 'day') { const n = addDays(ui.day, Number(el.dataset.v)); if (n <= today()) { ui.day = n; rerender(); } }
     if (a === 'water') { const d = today(); const cur = Number((C.D.x.daily.find(r => r.day === d) || {}).water_ml) || 0; el.disabled = true; await saveDaily(d, { water_ml: Math.max(0, Math.min(10000, cur + Number(el.dataset.v))) }); rerender(); }
     if (a === 'foodDel') { el.disabled = true; const { error } = await supabase.from('food_logs').delete().eq('id', el.dataset.id); if (error) throw error; C.D.x.food = C.D.x.food.filter(f => f.id !== el.dataset.id); C.toast('Removed'); rerender(); }
