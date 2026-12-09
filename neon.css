@@ -29,8 +29,7 @@ html[data-glass="pulse"]{--glass:rgba(15,6,12,.5);--glass-2:rgba(15,6,12,.5);--g
 body.in-app .ja-wall{display:block}
 .ja-wall i{position:absolute;inset:-2%;background:var(--pos,center)/cover no-repeat;opacity:0;transform:scale(1.03);transition:opacity 1.1s ease,transform 8s ease-out;filter:saturate(1.1) contrast(1.05)}
 /* Wide screens: the portrait art stands at full height on the right and fades into the black page on its left. */
-@media (min-aspect-ratio:4/5){.ja-wall i.studio{inset:-2%;width:auto;background-position:center;-webkit-mask:none;mask:none}
-  .ja-wall i:not(.studio){inset:0 0 0 auto;width:min(100vw,calc(100vh * 941 / 1672 * 1.7));background-position:right center;background-size:cover;
+@media (min-aspect-ratio:4/5){.ja-wall i{inset:0 0 0 auto;width:min(100vw,calc(100vh * 941 / 1672 * 1.7));background-position:right center;background-size:cover;
   -webkit-mask:linear-gradient(90deg,transparent,#000 38%);mask:linear-gradient(90deg,transparent,#000 38%)}}
 .ja-wall i.on{opacity:1;transform:scale(1)}
 .ja-wall b{position:absolute;inset:0;background:
