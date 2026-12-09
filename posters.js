@@ -2,8 +2,8 @@
 // a soft fade into a dark glass foot holding the details, thin progress line, pill actions).
 //  1. Fitness ID: name, membership ID, plan, dates and how much of the current plan is left.
 //  2. Track record: what the member has done since joining: check-ins, workouts, calories, streak.
-// Art: short seamless loops made with HyperFrames (public/media/posters), male art or studio photos for female
-// members. A still is shown instead when the member asks for less motion or for data saving.
+// Art: short seamless loops made with HyperFrames (public/media/posters), separate male and female artwork.
+// A still is shown instead when the member asks for less motion or for data saving.
 import { esc, today, addDays, fmtDate } from './lib.js';
 import { MARK } from './brand.js';
 import { logBurn } from './nutrition.js';
