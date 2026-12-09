@@ -431,3 +431,20 @@ video.pz-art{object-position:50% 20%;transform:none;transition:none;background:#
 }
 @media (max-width:420px){ .lv-ladder{gap:8px;padding:14px}.lv-txt h2{font-size:34px} .mr-l{grid-template-columns:1fr 1fr} }
 @media (prefers-reduced-motion:reduce){ .lv-hero img,.lv-bar i{animation:none} }
+
+/* =====================================================================
+   v18 · Night forge (matches the website and the dashboard, Dec 2026)
+   Headings and numbers in condensed heavy Archivo; titles in solid bone capitals, not gradient.
+   The JARIN wordmark in wide Archivo. Body text stays Inter.
+   The member's own accent colour still drives buttons, rings and highlights.
+   Inter has no narrow width, so the narrow setting on .ja only changes Archivo text.
+   ===================================================================== */
+.ja{--display:"Archivo","Outfit",system-ui,sans-serif;--bg:#050505;font-stretch:80%}
+body.in-app{background:#050505}
+.ja :is(h1,h2,h3){font-weight:800;text-transform:uppercase!important;letter-spacing:0;color:#F2ECE4}
+.ja .ph h1{font-size:clamp(32px,3.6vw,48px);line-height:.95;font-stretch:68%;background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#F2ECE4}
+.ja .ch h3{font-size:17px;font-stretch:76%}
+.ja .hero-t h2{font-stretch:66%;line-height:.95}
+.lv-txt h2{font-size:52px;font-stretch:66%}
+.pz-head h3{font-stretch:72%;text-transform:uppercase}
+.sb-brand b{font-family:var(--display);font-stretch:125%;font-weight:900;letter-spacing:.06em;color:var(--acc)}
