@@ -1352,3 +1352,32 @@ html.has-bd:not([data-page=home]) .bd{--bd-scrim:linear-gradient(90deg,rgba(5,5,
 @media (max-width:760px){
   html.has-bd[data-page=home] .bd{--bd-scrim:linear-gradient(0deg,rgba(5,5,5,.97) 34%,rgba(5,5,5,.55) 52%,rgba(5,5,5,.05) 72%,rgba(5,5,5,.45))}}
 
+
+/* =====================================================================
+   v20 · Neon colour (owner's direction, Dec 2026)
+   Flat neon colours from the member portal's palette, with no glow and no lit edges.
+   Ember is the main action colour; the others tell items in a set apart.
+   ===================================================================== */
+:root{--n-ember:#F27A24;--n-flame:#E8452C;--n-amber:#F2B544;--n-lime:#8BD649;--n-teal:#3FC1B4;--n-sky:#3A8FD9;--n-violet:#7A5CF0;--n-rose:#FF4F9A}
+.hero h1 span:nth-child(2){background:linear-gradient(90deg,var(--n-ember),var(--n-amber))!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;text-shadow:none!important}
+.logo .wm b{color:var(--n-ember)!important}
+.plates i:nth-child(1){background:var(--n-teal)} .plates i:nth-child(2){background:var(--n-amber)} .plates i:nth-child(3){background:var(--n-ember)}
+.btn-cu{background:var(--n-ember)!important;color:#160800!important;box-shadow:none!important;border-color:var(--n-ember)!important}
+.btn-cu:hover{background:#FF8C3A!important}
+.btn-line:hover{border-color:var(--n-teal);color:#BFF3EC}
+.pnum{color:var(--n-amber)}
+/* one colour per item in a set */
+.fact:nth-child(1) svg{stroke:var(--n-ember)} .fact:nth-child(2) svg{stroke:var(--n-amber)} .fact:nth-child(3) svg{stroke:var(--n-teal)} .fact:nth-child(4) svg{stroke:var(--n-sky)}
+:is(.hc,.tcard){--n:var(--n-ember)}
+:is(.hc,.tcard):nth-child(6n+2){--n:var(--n-teal)} :is(.hc,.tcard):nth-child(6n+3){--n:var(--n-amber)} :is(.hc,.tcard):nth-child(6n+4){--n:var(--n-sky)} :is(.hc,.tcard):nth-child(6n+5){--n:var(--n-lime)} :is(.hc,.tcard):nth-child(6n){--n:var(--n-violet)}
+.hc-ic{border-color:var(--n)!important} .hc-ic svg{stroke:var(--n)!important;color:var(--n)}
+.hc-pts svg{stroke:var(--n)}
+.plan{--n:var(--n-teal)} .plan:nth-child(2){--n:var(--n-amber)} .plan:nth-child(3){--n:var(--n-sky)} .plan:nth-child(4){--n:var(--n-violet)} .plan.pop{--n:var(--n-ember)}
+:is(html,html.has-bd) .plan.pop{border-color:var(--n-ember)!important;box-shadow:none!important}
+.plan .price{color:var(--n)} .plan ul svg{stroke:var(--n)}
+.plan .tag{background:var(--n-ember)!important;color:#160800!important;box-shadow:none!important}
+.open.on i{background:var(--n-lime);box-shadow:none}
+.mq-row.out span{-webkit-text-stroke:1.5px var(--n-amber)}
+.banner{color:var(--n-amber)}
+.dock-lens{background:var(--n-ember)!important;box-shadow:none!important}
+#dock a[aria-current="page"],#dock a[aria-current="page"] span{color:#160800!important}
