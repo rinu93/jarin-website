@@ -22,7 +22,6 @@ const ui = { calMonth: curMonth(), page: 'dashboard', tab: {} };
 /* ================= studio photos behind the sign-in screens ================= */
 const backdrop = createBackdrop('member', { scrim: 'linear-gradient(90deg,rgba(11,9,8,.88),rgba(11,9,8,.7)),linear-gradient(0deg,rgba(11,9,8,.6),transparent 50%)' });
 backdrop.setConfig(DEFAULT_CONTENT);
-if (configured) supabase.from('site_content').select('value').eq('key', 'photo_reel').maybeSingle().then(({ data }) => { if (data) backdrop.setConfig({ photo_reel: data.value }); }, () => {});
 const money = n => (D.settings.currency || '₹') + Math.round(Number(n || 0)).toLocaleString('en-IN');
 
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 3200); }
@@ -46,7 +45,12 @@ function mountAuthReel() {
   document.querySelector('.auth-card')?.classList.add('with-reel');
   playLogo(el, 'card');
 }
-if (configured) supabase.from('site_content').select('value').eq('key', 'logo_reel').maybeSingle().then(({ data }) => { authReelCfg = data ? data.value : DEFAULT_CONTENT.logo_reel; mountAuthReel(); }, () => {});
+// The owner's photo reel and logo reel settings, in one request.
+if (configured) supabase.from('site_content').select('key,value').in('key', ['photo_reel', 'logo_reel']).then(({ data }) => {
+  const v = k => ((data || []).find(r => r.key === k) || {}).value;
+  if (v('photo_reel')) backdrop.setConfig({ photo_reel: v('photo_reel') });
+  authReelCfg = v('logo_reel') || DEFAULT_CONTENT.logo_reel; mountAuthReel();
+}, () => {});
 // Signing in: the card lifts away, then the portal settles in piece by piece.
 let authLeaving = null;
 function leaveAuth() {
@@ -300,8 +304,12 @@ else {
     if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') { session = s; return; }
     setTimeout(() => (authLeaving || Promise.resolve()).then(() => onSession(s)), 0);
   });
-  // live refresh when the front desk checks you in or records a payment
-  supabase.channel('member-live').on('postgres_changes', { event: '*', schema: 'public', table: 'attendance' }, () => { if (me && me.member_id) loadData().then(render).catch(() => {}); }).subscribe();
+  // Live refresh when the front desk checks you in, records a payment or gives you an offer. The database only
+  // sends a member their own rows; a burst of changes (a payment with its invoice) reloads once.
+  let liveT = 0; const live = () => { clearTimeout(liveT); liveT = setTimeout(() => { if (me && me.member_id) loadData().then(render).catch(() => {}); }, 600); };
+  supabase.channel('member-live').on('postgres_changes', { event: '*', schema: 'public', table: 'attendance' }, live)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'payments' }, live)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'member_offers' }, live).subscribe();
 }
 
 // Login card motion: the logo tumbles while signing in, and flips once when another button on the card is pressed.
