@@ -283,6 +283,8 @@ body.in-app .tm{display:block}
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:.7}
 .pz-art{position:absolute;inset:0;width:100%;height:78%;object-fit:cover;object-position:60% 30%;z-index:-2;transform:scale(1.04);transition:transform 6s ease-out}
 .pz:hover .pz-art{transform:scale(1.09)}
+video.pz-art{object-position:50% 20%;transform:none;transition:none;background:#05070a}
+.pz:hover video.pz-art{transform:none}
 .pz-shade{position:absolute;inset:0;z-index:-1;background:
   linear-gradient(180deg,rgba(5,7,9,.55) 0%,rgba(5,7,9,0) 18%,rgba(5,7,9,0) 40%,rgba(6,10,13,.82) 62%,#071015 78%),
   radial-gradient(120% 60% at 50% 100%,color-mix(in oklab,var(--acc) 18%,transparent),transparent 70%)}

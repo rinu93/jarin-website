@@ -2,13 +2,19 @@
 // a soft fade into a dark glass foot holding the details, thin progress line, pill actions).
 //  1. Fitness ID: name, membership ID, plan, dates and how much of the current plan is left.
 //  2. Track record: what the member has done since joining: check-ins, workouts, calories, streak.
-// Art comes from the workout wallpapers (studio photos for female members, as on the backdrop).
+// Art: short seamless loops made with HyperFrames (public/media/posters), male art or studio photos for female
+// members. A still is shown instead when the member asks for less motion or for data saving.
 import { esc, today, addDays, fmtDate } from './lib.js';
 import { MARK } from './brand.js';
 import { logBurn } from './nutrition.js';
 import { streakWeeks } from './training.js';
 
-const ART = { male: ['show-up', 'cardio-conditioning'], female: ['studio-strength', 'studio-cardio'] };
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
+function art(kind, sex) {
+  const f = `/media/posters/${kind}-${sex === 'female' ? 'female' : 'male'}`;
+  return still() ? `<img class="pz-art" src="${f}.webp" alt="" decoding="async">`
+    : `<video class="pz-art" autoplay muted loop playsinline disablepictureinpicture preload="auto" poster="${f}.webp" aria-hidden="true"><source src="${f}.webm" type="video/webm"><source src="${f}.mp4" type="video/mp4"></video>`;
+}
 const days = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5);
 const fmtN = n => new Intl.NumberFormat('en-IN').format(Math.round(n));
 const monthYear = d => new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
@@ -26,7 +32,7 @@ function idPoster({ m, sex }, t) {
   const end = m.expiry_date; const start = end ? addDays(new Date(new Date(end + 'T00:00:00').setMonth(new Date(end + 'T00:00:00').getMonth() - months)).toISOString().slice(0, 10), 1) : null;
   const span = start ? Math.max(1, days(start, end)) : 1; const p = start ? Math.max(0, Math.min(1, days(start, t) / span)) : 0;
   return `<article class="pz pz-id" aria-label="Fitness ID card">
-    <img class="pz-art" src="/media/wall/${ART[sex][0]}-m.webp" alt="" loading="lazy" decoding="async">
+    ${art('id', sex)}
     <div class="pz-shade" aria-hidden="true"></div>
     <header class="pz-top"><span class="pz-mark">${MARK}</span><span class="pz-brand"><b>JARIN</b><small>Fitness Studio</small></span><span class="pz-st ${st.cls}">${esc(st.label)}</span></header>
     <div class="pz-foot">
@@ -51,7 +57,7 @@ function recordPoster({ m, sex, visits, logs, plans, kg }, t) {
   const first = visits.map(v => v.visit_date).sort()[0];
   const since = [m.join_date, first].filter(Boolean).sort()[0]; const sinceDays = since ? Math.max(0, days(since, t)) : 0;
   return `<article class="pz pz-rec" aria-label="Your track record">
-    <img class="pz-art" src="/media/wall/${ART[sex][1]}-m.webp" alt="" loading="lazy" decoding="async">
+    ${art('rec', sex)}
     <div class="pz-shade" aria-hidden="true"></div>
     <header class="pz-head"><small>So far${since ? `, since ${esc(monthYear(since))}` : ''}</small><h3>Your track record</h3><i aria-hidden="true"></i></header>
     <div class="pz-foot">
