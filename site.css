@@ -1549,3 +1549,8 @@ html.has-bd:not([data-page=home]) .bd{--bd-scrim:linear-gradient(90deg,rgba(5,5,
   .tour-step p{font-size:.9rem;line-height:1.5}
 }
 @media (prefers-reduced-motion:reduce){.scr-track,.tour-step,.sc-bar i,.sc-ring circle.v,.sc-line path,.sc-wk i{transition:none!important}.scr.on *{animation:none!important}}
+
+/* ===== v23: the full name, JARIN FITNESS STUDIO, in white, also when the header shrinks ===== */
+.logo .wm b{color:#FFFFFF!important}
+.logo .wm small{color:#FFFFFF!important}
+.top.compact .logo .wm small{opacity:1;height:auto;margin-top:5px}

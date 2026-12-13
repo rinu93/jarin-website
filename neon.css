@@ -435,3 +435,23 @@ video.pz-art{object-position:50% 20%;transform:none;transition:none;background:#
 /* v18 · Night forge: deeper black behind the member app (headings keep the original Outfit style) */
 .ja{--bg:#050505}
 body.in-app{background:#050505}
+
+/* v23: Food and Sleep backgrounds: near-black with slow glows from the app palette (no photo) */
+.ja-wall i[data-glow]{inset:-25%;width:auto;background:#040404;filter:none;-webkit-mask:none;mask:none;overflow:hidden}
+.ja-wall i[data-glow]::before,.ja-wall i[data-glow]::after{content:"";position:absolute;inset:0;will-change:transform}
+.ja-wall i[data-glow=food]::before{background:
+  radial-gradient(32% 26% at 30% 30%,rgba(242,122,36,.55),transparent 70%),
+  radial-gradient(26% 24% at 72% 64%,rgba(242,181,68,.38),transparent 70%);animation:jw-drift-a 24s ease-in-out infinite alternate}
+.ja-wall i[data-glow=food]::after{background:
+  radial-gradient(22% 20% at 76% 26%,rgba(139,214,73,.30),transparent 70%),
+  radial-gradient(34% 28% at 24% 80%,rgba(232,69,44,.34),transparent 70%);animation:jw-drift-b 31s ease-in-out infinite alternate}
+.ja-wall i[data-glow=sleep]::before{background:
+  radial-gradient(34% 28% at 32% 28%,rgba(122,92,240,.55),transparent 70%),
+  radial-gradient(26% 22% at 74% 70%,rgba(58,143,217,.40),transparent 70%);animation:jw-drift-a 28s ease-in-out infinite alternate}
+.ja-wall i[data-glow=sleep]::after{background:
+  radial-gradient(22% 18% at 70% 24%,rgba(63,193,180,.24),transparent 70%),
+  radial-gradient(30% 26% at 22% 78%,rgba(122,92,240,.30),transparent 70%);animation:jw-drift-b 35s ease-in-out infinite alternate}
+@keyframes jw-drift-a{from{transform:translate3d(-7%,-5%,0) scale(1)}to{transform:translate3d(7%,6%,0) scale(1.18)}}
+@keyframes jw-drift-b{from{transform:translate3d(6%,5%,0) rotate(0deg)}to{transform:translate3d(-7%,-6%,0) rotate(10deg)}}
+@media (prefers-reduced-motion:reduce){.ja-wall i[data-glow]::before,.ja-wall i[data-glow]::after{animation:none}}
+.ja-wall i:not(.on)[data-glow]::before,.ja-wall i:not(.on)[data-glow]::after{animation-play-state:paused}

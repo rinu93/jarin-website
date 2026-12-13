@@ -139,7 +139,7 @@ const empty = (txt, page, label, tab) => `<div class="mt"><p>${esc(txt)}</p>${pa
 function sidebar(S) {
   const ui = C.ui; const sw = streakWeeks(C.D.visits);
   return `<aside class="sb" id="sb" aria-label="Member app">
-    <a class="sb-brand" href="/" aria-label="${esc(BRAND)} website"><span class="sb-mark">${MARK}</span><span><b>JARIN</b><small>Fitness Studio</small></span></a>
+    <a class="sb-brand" href="/" aria-label="${esc(BRAND)} website"><span class="sb-mark">${MARK}</span><span><b>JARIN</b><small>FITNESS STUDIO</small></span></a>
     <nav class="sb-nav">${PAGES.map(([k, l]) => `<button type="button" data-nav="${k}" ${ui.page === k ? 'aria-current="page"' : ''} title="${l}">${ic(k)}<span>${l}</span></button>`).join('')}</nav>
     <div class="sb-streak"><div><small>Current streak</small><b>${sw}<i> week${sw === 1 ? '' : 's'}</i></b></div>
       <div class="sb-dots">${S.week.map((d, i) => `<span class="${S.visits.has(d) ? 'on' : ''} ${d === S.t ? 'now' : ''}"><i></i>${'MTWTFSS'[i]}</span>`).join('')}</div>
@@ -153,6 +153,7 @@ function topbar(S) {
   return `<header class="tb">
     <button type="button" class="tb-btn tb-side" data-app="collapse" aria-label="Collapse menu">${ic('side')}</button>
     <button type="button" class="tb-btn tb-menu" data-app="drawer" aria-label="Open menu" aria-controls="sb">${ic('menu')}</button>
+    <a class="tb-brand" href="/" aria-label="${esc(BRAND)} website"><b>JARIN</b><small>FITNESS STUDIO</small></a>
     ${tabs.length ? `<nav class="tb-tabs" aria-label="${esc(PAGES.find(p => p[0] === ui.page)[1])} sections">${tabs.map(([k, l]) => `<button type="button" data-tab="${k}" ${(ui.tab[ui.page] || tabs[0][0]) === k ? 'aria-current="true"' : ''}>${l}</button>`).join('')}</nav>` : '<span class="tb-fill"></span>'}
     <div class="tb-r">
       <span class="tb-date">${ic('calendar')}${esc(new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }))}</span>

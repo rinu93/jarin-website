@@ -1,7 +1,8 @@
 // Member app backdrop: black-and-copper workout wallpapers (portrait, no text in the art). The first five are
 // ChatGPT's JARIN set; chest, back and legs, and the female set, were added later in the same style.
 // Workouts and the dashboard follow today's session (legs, chest, push, back, grip, cardio, core); other pages
-// have a fixed picture. The layer lives outside the app root, so page redraws don't reload it; a new picture
+// have a fixed picture. Food and Sleep have no photo: a dark background with slow glows in the app's palette
+// (ember, amber and lime for Food; violet and sky for Sleep), so the cards stay easy to read. The layer lives outside the app root, so page redraws don't reload it; a new picture
 // crossfades in once it has decoded. Phones get a smaller file.
 let box = null; let cur = '';
 const POS = {
@@ -9,7 +10,7 @@ const POS = {
   'chest-power': '45% 58%', 'back-pull': '50% 55%', 'legs-squat': '45% 62%',
   'f-deadlift': '62% 50%', 'f-runner': '58% 55%', 'f-core': '50% 50%', 'f-ropes': '45% 55%', 'f-kettlebell': '45% 50%', 'f-back': '50% 50%', 'f-legs': '55% 58%',
 };
-const PAGE = { dashboard: 'show-up', activity: 'cardio-conditioning', workouts: 'show-up', progress: 'back-pull', nutrition: 'core-stability', sleep: 'core-stability', health: 'legs-squat', community: 'chest-power', membership: 'forearms-grip', settings: 'forearms-grip' };
+const PAGE = { dashboard: 'show-up', activity: 'cardio-conditioning', workouts: 'show-up', progress: 'back-pull', nutrition: 'glow-food', sleep: 'glow-sleep', health: 'legs-squat', community: 'chest-power', membership: 'forearms-grip', settings: 'forearms-grip' };
 
 // Picks the wallpaper for a workout from its title, focus and exercise names; null when nothing matches.
 export function wallFor(text) {
@@ -36,6 +37,11 @@ export function setWall(page, workout = '', sex = 'male') {
   const art = ((page === 'workouts' || page === 'dashboard') && wallFor(workout)) || PAGE[page] || 'show-up'; const pic = sex === 'female' ? FEM[art] || art : art;
   if (pic === cur) return; cur = pic;
   const [a, b] = box.querySelectorAll('i'); const front = a.classList.contains('on') ? a : b.classList.contains('on') ? b : null; const back = front === a ? b : a;
+  if (pic.startsWith('glow-')) {
+    back.style.backgroundImage = 'none'; back.dataset.glow = pic.slice(5); back.classList.add('on'); if (front) front.classList.remove('on');
+    return;
+  }
+  delete back.dataset.glow;
   const img = new Image(); img.src = src(pic);
   const show = () => { if (cur !== pic) return; back.style.backgroundImage = `url("${img.src}")`; back.style.setProperty('--pos', POS[pic] || 'center'); back.classList.add('on'); if (front) front.classList.remove('on'); };
   (img.decode ? img.decode() : Promise.resolve()).then(show, show);

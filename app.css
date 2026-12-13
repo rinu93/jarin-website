@@ -630,3 +630,10 @@ body.in-app .bd{display:none}
 @media (prefers-reduced-motion:no-preference){ .tp-wk i.ignite{animation:segIn .8s cubic-bezier(.16,1,.3,1) both} }
 @media (prefers-reduced-motion:reduce){ .tp{transition:none} }
 @keyframes segIn{0%{transform:scaleX(0);transform-origin:left;filter:brightness(1.8)}100%{transform:none}}
+
+/* v23: the full name, JARIN FITNESS STUDIO, in white wherever the app shows it */
+.tb-brand{display:flex;flex-direction:column;flex:none;line-height:1;text-decoration:none;color:#FFFFFF;margin-right:8px}
+.tb-brand b{font:800 19px/1 var(--display);letter-spacing:.12em;color:#FFFFFF}
+.tb-brand small{font:700 8.5px/1 Inter,system-ui,sans-serif;letter-spacing:.34em;color:#FFFFFF;margin-top:5px}
+.sb-brand b,.sb-brand small{color:#FFFFFF!important}
+.sb-brand small{font-size:8.5px;font-weight:700;letter-spacing:.3em}
