@@ -16,7 +16,8 @@ export function workoutDays(logs) {
 }
 
 function unlockText(p) {
-  if (p.unlocked) return p.reason === 'annual' ? '<span class="chip good">Free with Annual</span>' : '<span class="chip good">Unlocked</span>';
+  if (p.unlocked) return p.reason === 'annual' ? '<span class="chip good">Free with Annual</span>' : p.reason === 'pick' ? '<span class="chip good">Your free plan</span>' : '<span class="chip good">Unlocked</span>';
+  if (p.claimable) return `<span class="chip good">${LOCK} Free to unlock with your plan</span>`;
   return `<span class="chip neutral">${LOCK} ₹${Number(p.price).toLocaleString('en-IN')} · Day 1 free</span>`;
 }
 
@@ -52,12 +53,13 @@ function planDetail(p, lm, ui, money, waUnlock) {
       <div class="meta">Not sure how a machine works? Follow the guide on the machine or ask a trainer on the floor.</div>`;
   } else {
     const fake = Array.from({ length: 5 }, (_, i) => `<div class="wp-ex fake"><span class="wp-tick"></span><span class="wp-main"><b>Exercise ${i + 1} with full set details</b><span class="wp-how">Step-by-step guidance, sets, reps and rest</span></span><span class="wp-spec"><span><small>Machine</small>Gym machine</span><span><small>Sets × reps</small>4 × 10</span><span><small>Rest</small>90s</span></span></div>`).join('');
-    const annual = p.level === 'beginner' ? '<div class="meta">Free for members on the Annual plan.</div>' : '';
+    const annual = p.level === 'beginner' && !p.claimable ? '<div class="meta">Free for members on the Annual plan.</div>' : '';
     body = `<div class="wp-locked"><div class="wp-blur" aria-hidden="true">${fake}</div>
       <div class="wp-unlock glass"><b>${LOCK} Unlock ${esc(p.title)}</b><span>All ${p.total_days} workouts with sets, timing and the weekly schedule for ${esc(money(p.price))}.</span>${annual}
-        <div class="actions">${waUnlock ? `<a class="btn primary" href="${waUnlock(p)}" target="_blank" rel="noopener">Unlock on WhatsApp</a>` : ''}<span class="meta">or pay at the front desk</span></div></div></div>`;
+        <div class="actions">${p.claimable ? `<button type="button" class="btn primary" data-act="wpClaim" data-id="${esc(p.id)}" data-title="${esc(p.title)}">Unlock free with your plan</button><span class="meta">One plan of your choice, free every 12 months</span>` : `${waUnlock ? `<a class="btn primary" href="${waUnlock(p)}" target="_blank" rel="noopener">Unlock on WhatsApp</a>` : ''}<span class="meta">or pay at the front desk</span>`}</div></div></div>`;
   }
-  return `<div class="wp-detail"><div class="wp-sum"><p>${esc(p.summary || '')}</p>${p.author ? `<span class="meta">By ${esc(p.author)}</span>` : ''}</div>
+  const claim = p.claimable ? `<div class="wp-claim"><div><b>Free with your plan</b><span class="meta">Unlock one workout plan of your choice, free every 12 months.</span></div><button type="button" class="btn primary" data-act="wpClaim" data-id="${esc(p.id)}" data-title="${esc(p.title)}">Unlock ${esc(p.title)} free</button></div>` : '';
+  return `<div class="wp-detail"><div class="wp-sum"><p>${esc(p.summary || '')}</p>${p.author ? `<span class="meta">By ${esc(p.author)}</span>` : ''}</div>${claim}
     <div class="seg wp-days" role="group" aria-label="Workout day">${tabs}</div>${body}</div>`;
 }
 

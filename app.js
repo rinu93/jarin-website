@@ -62,7 +62,7 @@ const TABS = {
   workouts: [['overview', 'Overview'], ['plans', 'Plans']],
   nutrition: [['overview', 'Overview'], ['log', 'Food log'], ['calc', 'Calorie calculator']],
   progress: [['overview', 'Overview'], ['calendar', 'Calendar']],
-  membership: [['card', 'My card'], ['payments', 'Payments'], ['offers', 'Offers'], ['details', 'Details & hours']],
+  membership: [['card', 'My card'], ['prices', 'Plans & prices'], ['payments', 'Payments'], ['offers', 'Offers'], ['details', 'Details & hours']],
 };
 // Neon Glass colours (first is the default). Older saved choices such as bronze still work.
 export const ACCENTS = [['ember', '#F27A24', 'Ember'], ['flame', '#E8452C', 'Flame'], ['amber', '#F2B544', 'Amber'], ['lime', '#8BD649', 'Lime'], ['teal', '#3FC1B4', 'Teal'], ['sky', '#3A8FD9', 'Sky'], ['violet', '#7A5CF0', 'Violet'], ['rose', '#FF4F9A', 'Rose'], ['bronze', '#C98A5B', 'Bronze']];
@@ -595,7 +595,7 @@ function boardList(B, S, monthXp) {
 /* ---------------- Membership and Settings ---------------- */
 function vMembership(S) {
   const tab = C.ui.tab.membership || 'card';
-  return `${pageHead({ card: 'My card', payments: 'Payments', offers: 'Offers', details: 'Details and hours' }[tab], { card: 'Your membership card, plan and renewal.', payments: 'Every payment with its invoice.', offers: 'Offers from the studio and ones just for you.', details: 'What the gym has on file, and studio hours.' }[tab])}${tab === 'card' ? posters({ m: S.m, sex: S.sex, visits: C.D.visits, logs: C.D.logs, plans: C.D.plans, kg: S.kg }) : ''}<div class="legacy${tab === 'card' ? ' after-pz' : ''}">${C.V[tab]}</div>`;
+  return `${pageHead({ card: 'My card', prices: 'Plans and prices', payments: 'Payments', offers: 'Offers', details: 'Details and hours' }[tab], { card: 'Your membership card, plan and renewal.', prices: 'Every plan, what you pay to renew, and the extras.', payments: 'Every payment with its invoice.', offers: 'Offers from the studio and ones just for you.', details: 'What the gym has on file, and studio hours.' }[tab])}${tab === 'card' ? posters({ m: S.m, sex: S.sex, visits: C.D.visits, logs: C.D.logs, plans: C.D.plans, kg: S.kg }) : ''}<div class="legacy${tab === 'card' ? ' after-pz' : ''}">${C.V[tab]}</div>`;
 }
 function vSettings(S) {
   return `${pageHead('Settings', 'Your profile, goals and how the app looks.')}

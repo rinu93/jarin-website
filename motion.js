@@ -12,6 +12,8 @@ export const photoBand = (id, caption, pos = '50% 50%') => `<figure class="pband
   ${caption ? `<figcaption>${esc(caption)}</figcaption>` : ''}</figure>`;
 
 /* ---------- 3. Questions (expand and collapse) ---------- */
+// Cheapest plan per month, for the one public price line.
+const fromPriceOf = C => { const ps = (C.plans || []).filter(p => p.enabled !== false); return ps.length ? Math.min(...ps.map(p => Math.round(p.price / Math.max(1, p.months)))) : 0; };
 export function faqSection(C, SITE, rupees, plates) {
   const fmt = t => { const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}${m ? ':' + String(m).padStart(2, '0') : ''} ${h >= 12 ? 'PM' : 'AM'}`; };
   const closed = C.hours.closed || [];
@@ -19,10 +21,11 @@ export function faqSection(C, SITE, rupees, plates) {
   const qa = [
     ['When are you open?', `${fmt(C.hours.open)} to ${fmt(C.hours.close)}, ${closed.length ? `every day except ${closed.join(', ')}` : 'every day of the week'}.${C.hours.note ? ' ' + C.hours.note : ''}`],
     ['Can I try the gym before I join?', C.fees.trialPass ? `Yes. A one-day trial pass is ${rupees(C.fees.trialPass)}. A coach shows you the floor, takes a body composition reading and trains with you.` : 'Yes, your trial day is free. A coach shows you the floor and trains with you.'],
-    ['What do I pay when I join?', `A one-time registration of ${rupees(C.fees.registration)}, plus the plan you choose. The Membership page lists every plan and its price.`],
-    C.fees.ptMonthly && ['Can I get a personal trainer?', `Yes, on any plan. One-to-one coaching is ${rupees(C.fees.ptMonthly)} a month.`],
+    ['How much is membership?', `${fromPriceOf(C) ? `Membership starts from ${rupees(fromPriceOf(C))} a month, plus a one-time registration. ` : ''}Book a trial day or ask for a call and a coach shares the exact price of each plan and this month's offer. Members see their own prices in the JARIN Fitness app.`],
+    C.fees.ptMonthly && ['Can I get a personal trainer?', 'Yes, on any plan, with one-to-one coaching and a plan of your own. Ask the team for the price.'],
+    ['Is there an app?', 'Yes. The JARIN Fitness app is free for every member: workout plans, food and calories, sleep, progress, levels and your Fitness ID card. It works on any phone or computer today, and Android and iPhone apps are coming soon.'],
     trainer && ['Who will coach me?', `${trainer.value.charAt(0) + trainer.value.slice(1).toLowerCase()} ${trainer.label.charAt(0).toLowerCase() + trainer.label.slice(1)}.`],
-    C.fees.locker && ['Is there a locker for my things?', `Yes. A personal locker is ${rupees(C.fees.locker)} a month.`],
+    C.fees.locker && ['Is there a locker for my things?', 'Yes. Personal lockers are available by the month; ask at the front desk.'],
     SITE.parking && ['Where do I park?', SITE.parking],
   ].filter(Boolean);
   return `<section id="faq"><div class="wrap">

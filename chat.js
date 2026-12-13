@@ -23,14 +23,15 @@ function hoursText() {
 }
 function plansText() {
   const c = SITE.content || {}; const f = c.fees || {};
-  return SITE.plans.map(p => `${p.name}: ${money(p.price)} ${p.period}`).join('\n') + (SITE.registrationFee ? `\nOne-time registration: ${money(SITE.registrationFee)} on every plan.` : '')
-    + ((c.plans || []).some(p => p.cult && p.enabled !== false) ? `\nThe Cult app comes with ${(c.plans || []).filter(p => p.cult).map(p => p.name).join(' / ')} plans.` : '')
-    + (f.ptMonthly ? `\nPersonal trainer: ${money(f.ptMonthly)} a month, on any plan.` : '') + `\nAsk me about offers to see current discounts.`;
+  const low = SITE.plans.length ? Math.min(...(c.plans || []).filter(p => p.enabled !== false).map(p => Math.round(p.price / Math.max(1, p.months)))) : 0;
+  return (low ? `Membership starts from ${money(low)} a month. Plans: ${SITE.plans.map(p => p.name).join(', ')}.` : 'We have monthly to annual plans.')
+    + (f.trialPass ? `\nA one-day trial pass is ${money(f.trialPass)}.` : '\nYour trial day is free.')
+    + `\nFor the exact price of each plan and this month's offer, leave your name and number and a coach will call you. Members see their own prices in the JARIN Fitness app.`;
 }
 function offersText() {
   const list = (SITE.offers || []);
   if (!list.length) return 'No special offers are live right now. I can have the team call you with the best price.';
-  return list.slice(0, 6).map(o => `• ${o.title}${o.tag ? ` (${o.tag})` : ''}${o.highlight ? `, ${o.highlight}` : ''}`).join('\n') + '\nOffers cannot be combined. Want a coach to call you about one?';
+  return list.slice(0, 6).map(o => `• ${o.title}${o.tag ? ` (${o.tag})` : ''}${o.highlight ? `, ${o.highlight}` : ''}`).join('\n') + '\nOffers cannot be combined. Want a coach to call you with the exact price?';
 }
 const JOB_RX = /(\bjobs?\b|career|hiring|vacanc|recruit|opening for|work (at|for|with)|resume|\bcv\b|apply for)/i;
 const ANSWERS = [

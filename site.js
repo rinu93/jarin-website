@@ -1,6 +1,6 @@
 import './site.css';
 import { SITE, openStatus, waNumber, telNumber } from './site-config.js';
-import { contentFromRows, applyToSite, livePlans, perMonth, periodLabel, money as rupees, OFFER_KINDS, PAGE_PHOTOS, GYM_PHOTOS } from './content.js';
+import { contentFromRows, applyToSite, livePlans, fromPrice, money as rupees, OFFER_KINDS, PAGE_PHOTOS, GYM_PHOTOS } from './content.js';
 import { showLoader } from './loader.js';
 import { MARK, TILE, BRAND } from './brand.js';
 import { supabase, configured } from './supabase.js';
@@ -57,6 +57,8 @@ const I = {
   staff: '<rect class="d" x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8.5 7V5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2M3 12.5h18M12 11.5v2"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   home: '<path class="d" d="M4 11 12 4.5 20 11v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19.5z"/>',
+  moon: '<path class="d" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  trophy: '<path class="d" d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5a3.5 3.5 0 0 1-3.5 3.5M12 14v4M8.5 20.5h7"/>',
   sq: '<rect class="d" x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M3.5 9.5h17M9.5 3.5v17"/>',
 };
 const icon = k => `<svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k] || I.strength}</svg>`;
@@ -67,11 +69,12 @@ const icon = k => `<svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejo
 let C = contentFromRows([]);
 let OFFERS = [];
 applyToSite(SITE, C);
-const cultPlans = () => livePlans(C).filter(p => p.cult).map(p => p.name);
+const perkPlans = () => livePlans(C).filter(p => p.freePlan).map(p => p.name);
 
 /* ---------------- sections ----------------
-   Order: hero (facts) → plans → what you get → offers → trial → training → member app → extras
-   → equipment → visit → good to know. Each fact appears once; later sections refer back to it. */
+   The public site is about the studio: Home (the feel, key facts, health check), Studio (training, amenities,
+   the floor), App (the JARIN Fitness app) and Visit (join, offers, trial booking, location, questions, careers).
+   Only the starting membership price is public; exact prices live in the member app and on the team's call back. */
 const dashUrl = SITE.dashboardUrl || '#';
 const header = () => `<header class="top" id="top"><div class="wrap top-in">
   <a class="logo glass" href="#home" aria-label="${esc(BRAND)} home">${TILE}<span class="wm"><b>JARIN</b><small>FITNESS STUDIO</small></span></a>
@@ -83,9 +86,10 @@ const header = () => `<header class="top" id="top"><div class="wrap top-in">
 
 /* ---------------- four pages, one glass dock ---------------- */
 // [page, label, icon, its own studio photo]
-const PAGES = [['home', 'Home', 'home', 'floor'], ['membership', 'Membership', 'member', 'strength'], ['train', 'Train', 'strength', 'functional'], ['visit', 'Visit', 'pin', 'reception']];
-const SECTION_PAGE = { careers: 'visit', health: 'home', start: 'home', plans: 'membership', benefits: 'membership', offers: 'membership', terms: 'membership', training: 'train', studio: 'train', extras: 'train', equipment: 'train', digital: 'train', trial: 'visit', facts: 'home', spots: 'train', busy: 'visit' };
-const dock = () => `<nav class="dock glass" id="dock" aria-label="Pages"><span class="dock-lens" aria-hidden="true"></span>${PAGES.map(([id, label, ic]) => `<a href="#${id}" data-page="${id}">${icon(ic)}<span>${label}</span></a>`).join('')}</nav>`;
+const PAGES = [['home', 'Home', 'home'], ['studio', 'Studio', 'strength'], ['app', 'App', 'app'], ['visit', 'Visit', 'pin']];
+// Older links (#membership, #train, #plans …) still land on the page that now holds that content.
+const SECTION_PAGE = { careers: 'visit', health: 'home', start: 'home', facts: 'home', membership: 'visit', plans: 'visit', join: 'visit', offers: 'visit', terms: 'visit', faq: 'visit', trial: 'visit', busy: 'visit', train: 'studio', training: 'studio', amenities: 'studio', benefits: 'studio', extras: 'studio', equipment: 'studio', spots: 'studio', digital: 'app', features: 'app' };
+const dock = () => `<nav class="dock glass" id="dock" aria-label="Pages"><span class="dock-lens" aria-hidden="true"></span>${PAGES.map(([id, label, ic]) => `<a href="#${id}" data-page="${id}" aria-label="${label}" title="${label}">${icon(ic)}<span>${label}</span></a>`).join('')}</nav>`;
 const pg = (id, html) => `<div class="pg" data-page="${id}">${html}</div>`;
 
 const FACT_ICONS = ['sq', 'calendar', 'strength', 'coach'];
@@ -93,11 +97,11 @@ const facts = () => `<div class="facts" id="facts">${C.facts.slice(0, 4).map((f,
 
 // "Today at JARIN": the few things a visitor needs first, kept beside the headline.
 function today() {
-  const st = openStatus(); const ps = livePlans(C); const low = ps.length ? Math.min(...ps.map(perMonth)) : 0; const f = C.fees;
+  const st = openStatus(); const low = fromPrice(C); const f = C.fees;
   return `<aside class="today glass" id="today" aria-label="Today at JARIN">
     <p class="open ${st.open ? 'on' : ''}" id="openNow"><i></i><span>${esc(st.label)}</span></p>
-    <dl>${low ? `<dt>Membership</dt><dd>${esc(rupees(low))} a month</dd>` : ''}<dt>One-day trial pass</dt><dd>${f.trialPass ? esc(rupees(f.trialPass)) : 'Free'}</dd>${f.ptMonthly ? `<dt>Personal trainer</dt><dd>${esc(rupees(f.ptMonthly))} a month</dd>` : ''}</dl>
-    <div class="today-links"><a href="#membership">Plans &amp; offers<small>Membership page</small></a><a href="#visit">Find us<small>${esc(SITE.landmark || 'Main Road, Thuckalay')}</small></a></div>
+    <dl>${low ? `<dt>Membership</dt><dd>from ${esc(rupees(low))} a month</dd>` : ''}<dt>One-day trial pass</dt><dd>${f.trialPass ? esc(rupees(f.trialPass)) : 'Free'}</dd><dt>JARIN Fitness app</dt><dd>Free for members</dd></dl>
+    <div class="today-links"><a href="#join">Join &amp; offers<small>Visit page</small></a><a href="#visit">Find us<small>${esc(SITE.landmark || 'Main Road, Thuckalay')}</small></a></div>
   </aside>`;
 }
 const embers = () => `<div class="embers" aria-hidden="true">${Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--x:${((i * 53) % 60) - 30}px;--d:${5 + (i % 5) * .9}s;--w:${(i % 9) * .5}s"></i>`).join('')}</div>`;
@@ -109,7 +113,7 @@ function hero() {
         <div class="hero-top">${C.fees.banner ? `<span class="banner" id="banner">${esc(C.fees.banner)}</span>` : '<span id="banner" hidden></span>'}${hireChip()}</div>
         <h1><span>Glow up.</span><span>Lift up.</span><span>Level up.</span></h1>
         <p class="lede">${esc(SITE.intro)}</p>
-        <div class="cta"><a class="btn btn-cu" href="#visit">Book a trial day</a><a class="btn btn-line" href="#membership">See plans</a></div>
+        <div class="cta"><a class="btn btn-cu" href="#trial">Book a trial day</a><a class="btn btn-line" href="#studio">See the studio</a></div>
       </div>
       ${today()}
     </div>
@@ -171,36 +175,32 @@ function marquee() {
   return `<div class="mq" aria-hidden="true"><div class="mq-row"><div>${set}</div><div>${set}</div></div><div class="mq-row out"><div>${alt}</div><div>${alt}</div></div></div>`;
 }
 
-function plans() {
-  const ps = livePlans(C); const f = C.fees;
-  const same = ps.length > 1 && ps.every(p => perMonth(p) === perMonth(ps[0]));
-  return `<section id="plans"><div class="wrap">
-    <div class="sec-top"><div>${plates}<h2>Pick your plan</h2></div><p class="lede">${same ? `The same ${esc(rupees(perMonth(ps[0])))} a month, whichever plan you choose.` : 'Longer plans cost less per month.'}${cultPlans().length ? ` Go ${esc(cultPlans().join(' or ').toLowerCase())} to unlock the Cult app.` : ''}</p></div>
-    <ol class="psteps">
-      <li class="pstep"><span class="pnum">Step 1</span><div><h3>One-time registration</h3><p>Paid once when you join, on every plan.</p></div><b class="pprice">${esc(rupees(f.registration))}</b></li>
-      <li class="pstep wide"><span class="pnum">Step 2</span><div><h3>Choose your membership</h3></div>
-        <div class="plan-grid">${ps.map(p => `<article class="plan ${p.popular ? 'pop' : ''}">${p.popular ? '<span class="tag">Most chosen</span>' : ''}
-          <h3>${esc(p.name)}</h3><div class="price">${esc(rupees(p.price))}<small>${esc(periodLabel(p))}</small></div>
-          <ul>${same ? '' : `<li>${icon('check')}<span>Works out to ${esc(rupees(perMonth(p)))} a month</span></li>`}<li>${icon('check')}<span>Pay on joining ${esc(rupees(p.price + f.registration))}, registration included</span></li>${p.cult ? `<li class="cult">${icon('app')}<span>Cult app access included</span></li>` : ''}</ul>
-          <a class="btn ${p.popular ? 'btn-cu' : 'btn-line'} btn-sm" href="#trial" data-plan="${esc(p.name)}">Choose ${esc(p.name)}</a></article>`).join('')}</div></li>
-      <li class="pstep"><span class="pnum">Step 3 · optional</span><div><h3>Add a personal trainer</h3><p>One-to-one coaching with a plan of your own, on any membership.</p></div><b class="pprice">${esc(rupees(f.ptMonthly))}<small>/month</small></b></li>
+// Visit page, first: how joining works, with only the starting price. Exact prices come on the call back.
+function join() {
+  const low = fromPrice(C); const perk = perkPlans();
+  return `<section id="join"><div class="wrap">
+    <div class="sec-top"><div>${plates}<h2>Join JARIN</h2></div><p class="lede">${low ? `Membership from ${esc(rupees(low))} a month, ` : ''}with monthly to annual plans and a one-time registration. Book a trial day or ask for a call, and a coach shares the exact price and this month's offer.</p></div>
+    <ol class="jsteps">
+      <li class="pstep"><span class="pnum">Step 1</span><div><h3>Try a day</h3><p>Tour the floor, get a body composition reading and train with a coach.</p></div></li>
+      <li class="pstep"><span class="pnum">Step 2</span><div><h3>Pick your plan</h3><p>${esc(livePlans(C).map(p => p.name).join(', '))}. Longer plans cost less per month${perk.length ? `, and ${esc(perk.join(' or ').toLowerCase())} includes one workout plan of your choice free` : ''}.</p></div></li>
+      <li class="pstep"><span class="pnum">Step 3</span><div><h3>Train with the app</h3><p>Your membership card, workouts, food and progress go live in the JARIN Fitness app the day you join.</p></div></li>
     </ol>
-    ${f.locker ? `<p class="note">Want your own locker? A personal locker is ${esc(rupees(f.locker))} a month.</p>` : ''}
+    <div class="cta"><a class="btn btn-cu" href="#trial">Book a trial day</a><a class="btn btn-line" href="https://wa.me/${waNumber()}?text=${encodeURIComponent('Hi JARIN, please share your membership prices and this month\'s offer.')}" target="_blank" rel="noopener">${icon('chat')}Ask for prices</a></div>
   </div></section>`;
 }
 
-function benefits() {
-  const ps = livePlans(C);
-  const has = (b, p) => b.who === 'all' || (b.who === 'annual' && p.cult);
-  return `<section id="benefits"><div class="wrap">
-    <div class="sec-top"><div>${plates}<h2>What you get</h2></div><p class="lede">Every plan opens the full floor at all opening hours. Here is what comes with each one.</p></div>
-    <div class="ben-wrap"><table class="ben"><thead><tr><th scope="col">Benefit</th>${ps.map(p => `<th scope="col">${esc(p.name)}</th>`).join('')}</tr></thead>
-      <tbody>${C.benefits.map(b => `<tr><th scope="row">${esc(b.text)}</th>${ps.map(p => `<td>${has(b, p) ? `<span class="yes" aria-label="Included">${icon('check')}</span>` : '<span class="no" aria-label="Not included">–</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+// Studio page: what every member gets on the floor.
+function amenities() {
+  const all = C.benefits.filter(b => b.who === 'all'); const extra = C.benefits.filter(b => b.who !== 'all'); const perk = perkPlans();
+  return `<section id="amenities"><div class="wrap">
+    <div class="sec-top"><div>${plates}<h2>What every member gets</h2></div><p class="lede">Every plan opens the full floor at all opening hours, with the JARIN Fitness app from day one.</p></div>
+    <ul class="amen">${all.map(b => `<li class="glass">${icon('check')}<span>${esc(b.text)}</span></li>`).join('')}<li class="glass">${icon('app')}<span>The JARIN Fitness app</span></li></ul>
+    ${extra.length && perk.length ? `<p class="note">On the ${esc(perk.join(' or ').toLowerCase())} plan: ${esc(extra.map(b => b.text.charAt(0).toLowerCase() + b.text.slice(1)).join('; '))}.</p>` : ''}
   </div></section>`;
 }
 
 const offers = () => `<section id="offers" hidden><div class="wrap">
-  <div class="sec-top"><div>${plates}<h2>Offers</h2></div><p class="lede">Limited-time prices, student rates and rewards for bringing friends.</p></div>
+  <div class="sec-top"><div>${plates}<h2>Offers</h2></div><p class="lede">Seasonal deals, student rates and rewards for bringing friends. Ask about one and a coach calls you with the price.</p></div>
   <div class="tabs" role="tablist" aria-label="Offer types" id="offerTabs"></div>
   <div class="offer-grid" id="offerList" role="tabpanel"></div>
 </div></section>`;
@@ -242,27 +242,41 @@ const training = () => `<section id="training"><div class="wrap">
     <div class="hc-body">${s.photo ? '' : `<span class="hc-ic">${icon(s.icon)}</span>`}<h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></div></article>`).join('')}</div>
 </div></section>`;
 
+// App page: the JARIN Fitness app, our own member app (replaces the Cult app).
 function phone() {
   const on = [1, 2, 4, 5, 7, 8, 9, 11, 12, 14, 15, 16, 18, 19, 21, 22, 23, 25, 26];
   return `<div class="phone-wrap" aria-hidden="true"><div class="phone"><div class="notch"></div><div class="screen">
     <div class="ph-hi">${MARK}Hi, Anjali</div>
     <div class="card"><div class="card-top">${MARK}<i>Active</i></div><b>JFS-0042</b><span>Anjali Menon</span><div class="row"><div><small>PLAN</small>Annual</div><div><small>VALID TILL</small>28 Feb</div></div></div>
-    <div class="ph-stats"><div><b>16</b><small>visits this month</small></div><div><b style="color:var(--cu)">−4.2</b><small>kg since joining</small></div></div>
+    <div class="ph-stats"><div><b>4/6</b><small>exercises done today</small></div><div><b style="color:var(--n-teal,#3FC1B4)">−4.2</b><small>kg since joining</small></div></div>
     <div class="ph-cal">${Array.from({ length: 28 }, (_, i) => `<span class="${on.includes(i + 1) ? 'on' : ''}">${i + 1}</span>`).join('')}</div>
-    <div class="ph-offer">🎁 <b>A renewal offer</b> made just for you</div>
+    <div class="ph-offer">🏆 <b>Level 4 · Grinder</b> · 1,240 XP</div>
   </div></div></div>`;
 }
-const digital = () => `<section class="digital" id="digital"><div class="wrap">
+const APP_FEATURES = [
+  ['strength', 'Workout plans', 'Plans written by our trainers. Tick each exercise on the floor and watch the body figure light up.'],
+  ['nutrition', 'Food and calories', 'Log meals from a South Indian food list and see calories and protein against your own targets.'],
+  ['moon', 'Sleep and recovery', 'Sleep, water and steps, plus which muscles are rested and ready to train today.'],
+  ['chart', 'Progress', 'Weight trend, your visit calendar and this week against the same point last week.'],
+  ['trophy', 'Levels and the board', 'Earn XP for showing up and training. Eight levels, each unlocking a new wallpaper.'],
+  ['member', 'Fitness ID card', 'Your digital membership card, renewal date, invoices and offers made just for you.'],
+];
+const appPage = () => `<section class="digital" id="digital"><div class="wrap">
   <div class="dg">
     ${phone()}
     <div>
       ${plates}
-      <h2>Your gym in your pocket</h2>
-      <p class="lede">Your membership card, every visit, your weight and BMI, and your renewal offers live in your own member portal.</p>
-      <ul class="dig-list">${(SITE.digital || []).filter(d => d.icon !== 'app').map(d => `<li>${icon(d.icon)}<div><h3>${esc(d.title)}</h3><p>${esc(d.text)}</p></div></li>`).join('')}</ul>
-      <div class="cta"><a class="btn btn-line btn-sm" href="/member">${icon('member')}Open the member portal</a></div>
+      <h2>The JARIN Fitness app</h2>
+      <p class="lede">Free for every JARIN member. Your training, food and progress in one place, built around our floor and our trainers.</p>
+      <ul class="app-avail"><li>${icon('check')}Works on any phone or computer today</li><li>${icon('app')}Android and iPhone apps coming soon</li></ul>
+      <div class="cta"><a class="btn btn-cu btn-sm" href="/member">${icon('member')}Open the JARIN app</a><a class="btn btn-line btn-sm" href="#trial">Book a trial day</a></div>
     </div>
   </div>
+</div></section>
+<section id="features"><div class="wrap">
+  <div class="sec-top"><div>${plates}<h2>What's inside</h2></div><p class="lede">Everything a member needs between the front desk and the last rep.</p></div>
+  <div class="train-list feats">${APP_FEATURES.map(([ic, t, d]) => `<article class="hc glass feat"><div class="hc-body"><span class="hc-ic">${icon(ic)}</span><h3>${esc(t)}</h3><p>${esc(d)}</p></div></article>`).join('')}</div>
+  ${perkPlans().length ? `<p class="note">On the ${esc(perkPlans().join(' or ').toLowerCase())} plan, pick one workout plan from our trainers and unlock it free, every year.</p>` : ''}
 </div></section>`;
 
 const extras = () => `<section id="extras"><div class="wrap">
@@ -302,8 +316,8 @@ const terms = () => `<section id="terms" class="terms"><div class="wrap"><h2>Goo
 const footer = () => `<footer><div class="wrap">
   <div class="fg">
     <div><a class="logo" href="#home" aria-label="${esc(BRAND)} home">${TILE}<span class="wm"><b>JARIN</b><small>FITNESS STUDIO</small></span></a></div>
-    <div><h4>Explore</h4><ul><li><a href="#plans">Plans</a></li><li><a href="#offers">Offers</a></li><li><a href="#trial">Trial day</a></li><li><a href="#training">Training</a></li><li><a href="#equipment">The floor</a></li><li><a href="#health">BMI, diet &amp; physio</a></li><li><a href="#careers">Careers</a></li></ul></div>
-    <div><h4>Sign in</h4><ul><li><a href="/member">Member portal</a></li><li><a href="${esc(dashUrl)}">Employee dashboard</a></li></ul></div>
+    <div><h4>Explore</h4><ul><li><a href="#studio">The studio</a></li><li><a href="#app">JARIN Fitness app</a></li><li><a href="#join">Join &amp; offers</a></li><li><a href="#trial">Trial day</a></li><li><a href="#health">BMI, diet &amp; physio</a></li><li><a href="#careers">Careers</a></li></ul></div>
+    <div><h4>Sign in</h4><ul><li><a href="/member">JARIN Fitness app</a></li><li><a href="${esc(dashUrl)}">Employee dashboard</a></li></ul></div>
   </div>
   <div class="legal"><span>© ${new Date().getFullYear()} ${esc(BRAND)}</span><span>Thuckalay, Tamil Nadu</span></div>
 </div></footer>`;
@@ -312,9 +326,9 @@ const footer = () => `<footer><div class="wrap">
 showLoader();
 document.getElementById('app').innerHTML = header() + '<main>'
   + pg('home', hero() + health() + marquee())
-  + pg('membership', plans() + photoBand('tour-strength', 'The strength floor, upstairs', '12% 50%') + benefits() + offers() + terms())
-  + pg('train', training() + photoBand('tour-hiit', 'HIIT turf and functional kit') + equipment() + spotsSection(plates) + extras() + digital())
-  + pg('visit', trial() + photoBand('tour-entrance-elevated', 'Find the lit steps on Main Road') + visit() + faqSection(C, SITE, rupees, plates) + busySection(plates) + careersSection(plates))
+  + pg('studio', training() + photoBand('tour-strength', 'The strength floor, upstairs', '12% 50%') + amenities() + photoBand('tour-hiit', 'HIIT turf and functional kit') + equipment() + spotsSection(plates) + extras())
+  + pg('app', appPage())
+  + pg('visit', join() + offers() + trial() + photoBand('tour-entrance-elevated', 'Find the lit steps on Main Road') + visit() + faqSection(C, SITE, rupees, plates) + busySection(plates) + careersSection(plates) + terms())
   + '</main>' + footer() + dock();
 const backdrop = createBackdrop('website');
 backdrop.setConfig(C);
@@ -332,7 +346,7 @@ const onScroll = () => {
 };
 addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
-/* router: #home, #membership, #train, #visit, and older links such as #plans or #trial */
+/* router: #home, #studio, #app, #visit, and older links such as #membership, #plans or #trial */
 let page = null, turn = 0;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ease = 'cubic-bezier(.16,1,.3,1)';
@@ -470,14 +484,12 @@ function drawOffers() {
   const today = new Date().toISOString().slice(0, 10);
   document.getElementById('offerList').innerHTML = OFFERS.filter(o => (o.kind || 'seasonal') === offerKind).map(o => {
     const soon = o.starts_on && o.starts_on > today;
-    const rows = Array.isArray(o.price_rows) ? o.price_rows : [];
     return `<article class="offer">
       <div class="offer-top">${o.tag ? `<div class="big">${esc(o.tag)}</div>` : ''}${o.highlight ? `<span class="hl">${esc(o.highlight)}</span>` : ''}</div>
       <h3>${esc(o.title)}</h3>
-      ${rows.length ? `<ul class="prows">${rows.map(r => `<li><span>${esc(r.label)}</span><span>${r.was && Number(r.was) !== Number(r.now) ? `<s>${esc(rupees(r.was))}</s>` : ''}<b>${esc(rupees(r.now))}</b></span></li>`).join('')}</ul>` : ''}
-      ${o.details ? `<p>${esc(o.details)}</p>` : ''}
+      ${o.details && !/₹|rs\.?\s*\d/i.test(o.details) ? `<p>${esc(o.details)}</p>` : ''}
       ${soon ? `<small>Starts ${esc(fmtD(o.starts_on))}</small>` : o.valid_until ? `<small>Valid till ${esc(fmtD(o.valid_until))}</small>` : ''}
-      <div class="cta" style="margin-top:auto;padding-top:18px"><a class="btn btn-line btn-sm" href="#trial" data-claim="${esc(o.title)}">${soon ? 'Reserve this offer' : 'Claim this offer'}</a></div></article>`;
+      <div class="cta" style="margin-top:auto;padding-top:18px"><a class="btn btn-line btn-sm" href="#trial" data-claim="${esc(o.title)}">${soon ? 'Reserve this offer' : 'Ask about this offer'}</a></div></article>`;
   }).join('');
 }
 
@@ -486,7 +498,7 @@ function refreshContent() {
   const swap = (id, html) => { const el = document.getElementById(id); if (el) el.outerHTML = html; };
   swap('facts', facts()); swap('today', today());
   const b = document.getElementById('banner'); if (b) { b.hidden = !C.fees.banner; b.textContent = C.fees.banner || ''; }
-  swap('plans', plans()); swap('benefits', benefits()); swap('extras', extras()); swap('hc-diet', consult('diet')); swap('hc-physio', consult('physio')); swap('visit', visit()); swap('terms', terms());
+  swap('join', join()); swap('amenities', amenities()); swap('extras', extras()); swap('hc-diet', consult('diet')); swap('hc-physio', consult('physio')); swap('visit', visit()); swap('terms', terms());
   const lede = document.getElementById('trialLede'); if (lede) lede.textContent = `Send your details and a coach calls to fix your trial day. ${C.fees.trialPass ? `The one-day pass is ${rupees(C.fees.trialPass)}.` : 'Your trial day is free.'}`;
   const sel = document.getElementById('t_interest'); if (sel) { const cur = sel.value; const list = [...new Set(['Membership enquiry', ...livePlans(C).map(p => `${p.name} plan`), 'Personal trainer', ...SITE.services.map(s => s.title), ...C.services.map(s => s.title)])]; sel.innerHTML = list.map(x => `<option>${esc(x)}</option>`).join(''); if (list.includes(cur)) sel.value = cur; }
   refreshOpen(); pointerFx(); backdrop.setConfig(C);
@@ -495,7 +507,7 @@ async function loadLive() {
   if (!configured) return;
   const [c, o] = await Promise.all([
     supabase.from('site_content').select('key,value'),
-    supabase.from('offers').select('title,details,tag,valid_until,kind,starts_on,price_rows,highlight,sort,audience').order('sort'),
+    supabase.from('offers').select('title,details,tag,valid_until,kind,starts_on,highlight,sort,audience').order('sort'),
   ]);
   if (!c.error && c.data && c.data.length) { C = contentFromRows(c.data); applyToSite(SITE, C); refreshContent(); }
   if (!o.error && o.data) {

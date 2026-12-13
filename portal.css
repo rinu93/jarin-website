@@ -539,3 +539,22 @@ a{color:#D9A273}
   .auth::before{background-image:linear-gradient(180deg,rgba(5,5,5,.88),rgba(5,5,5,.55) 18%,rgba(5,5,5,.3) 34%,rgba(5,5,5,.6) 55%,rgba(5,5,5,.88)),url(/photos/exterior-dusk-p.webp)}
   .auth::after{background-image:linear-gradient(180deg,rgba(5,5,5,.88),rgba(5,5,5,.55) 18%,rgba(5,5,5,.3) 34%,rgba(5,5,5,.6) 55%,rgba(5,5,5,.88)),url(/photos/tour-entrance-night-p.webp)}
 }
+
+/* Plans and prices (Membership tab): the full price list now lives in the member app */
+.mp-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:6px 0 14px}
+.mp-plan{position:relative;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:16px;background:rgba(255,255,255,.03);display:flex;flex-direction:column;gap:6px}
+.mp-plan.mine{border-color:var(--acc,var(--accent));background:color-mix(in srgb,var(--acc,#F27A24) 10%,transparent)}
+.mp-plan .chip{align-self:flex-start}
+.mp-plan h3{margin:2px 0 0;font-size:17px}
+.mp-price{font:800 26px/1.1 var(--display);color:var(--acc,var(--accent))}
+.mp-plan .mp-price small{display:block!important;font:500 13px/1.4 Inter,system-ui,sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:var(--muted,#A89E93)!important}
+.mp-plan ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px;font-size:13.5px;color:var(--muted,#A89E93)}
+.mp-plan li.perk{color:var(--acc,var(--accent));font-weight:600}
+.mp-fees{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:0 0 12px}
+.mp-fees div{border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px 14px}
+.mp-fees dt{font-size:12.5px;color:var(--muted,#A89E93)} .mp-fees dd{margin:2px 0 0;font-weight:700}
+.mp-prows{list-style:none;margin:10px 0 6px;padding:0;display:grid;gap:6px}
+.mp-prows li{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.mp-prows s{color:var(--muted,#A89E93);margin-right:4px} .mp-prows b{font:700 15px/1.2 inherit;color:#fff;letter-spacing:0}
+.wp-claim{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 12px;padding:14px 16px;border-radius:14px;border:1px solid var(--acc,var(--accent));background:color-mix(in srgb,var(--acc,#F27A24) 10%,transparent)}
+.wp-claim b{display:block} .wp-claim .meta{display:block}

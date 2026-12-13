@@ -1111,7 +1111,7 @@ footer{background:rgba(10,10,10,.9);-webkit-backdrop-filter:none;backdrop-filter
 
 /* Membership and Visit open on wide wallpapers of the gym floor: a lighter veil lets the room show
    through. The cards stay solid enough to read, so text contrast does not change. */
-html.has-bd:is([data-page=membership],[data-page=visit],[data-page=train]) .bd{--bd-scrim:linear-gradient(90deg,rgba(10,10,10,.84),rgba(12,12,13,.6) 55%,rgba(12,12,13,.48)),linear-gradient(0deg,rgba(10,10,10,.8),transparent 50%)}
+html.has-bd:is([data-page=studio],[data-page=app],[data-page=visit]) .bd{--bd-scrim:linear-gradient(90deg,rgba(10,10,10,.84),rgba(12,12,13,.6) 55%,rgba(12,12,13,.48)),linear-gradient(0deg,rgba(10,10,10,.8),transparent 50%)}
 html.has-bd .trial{background:linear-gradient(180deg,rgba(10,10,10,.2),rgba(10,10,10,.45))}
 
 /* =====================================================================
@@ -1265,7 +1265,7 @@ html.has-bd .plan.pop{
   background:var(--frost-grain),linear-gradient(160deg,rgba(235,190,150,.22),rgba(184,115,51,.14) 45%,rgba(22,17,14,.38))!important;
   border-color:rgba(222,170,125,.55)!important;
   box-shadow:inset 0 1px 0 rgba(255,246,236,.3),0 0 46px -14px rgba(184,115,51,.65),0 22px 44px -26px rgba(0,0,0,.85)!important}
-html.has-bd:is([data-page=membership],[data-page=visit],[data-page=train]) .bd{--bd-scrim:linear-gradient(90deg,rgba(10,10,10,.7),rgba(12,12,13,.48) 55%,rgba(12,12,13,.38)),linear-gradient(0deg,rgba(10,10,10,.72),transparent 50%)}
+html.has-bd:is([data-page=studio],[data-page=app],[data-page=visit]) .bd{--bd-scrim:linear-gradient(90deg,rgba(10,10,10,.7),rgba(12,12,13,.48) 55%,rgba(12,12,13,.38)),linear-gradient(0deg,rgba(10,10,10,.72),transparent 50%)}
 /* section headings and intros keep a soft shadow so they read over any photo */
 html.has-bd main>section:not(.hero) :is(h2,.lede){text-shadow:0 2px 18px rgba(0,0,0,.75)}
 @media (max-width:760px){:root{--frost-blur:12px;--frost-blur-heavy:16px}}
@@ -1381,3 +1381,49 @@ html.has-bd:not([data-page=home]) .bd{--bd-scrim:linear-gradient(90deg,rgba(5,5,
 .banner{color:var(--n-amber)}
 .dock-lens{background:var(--n-ember)!important;box-shadow:none!important}
 #dock a[aria-current="page"],#dock a[aria-current="page"] span{color:#160800!important}
+
+/* =====================================================================
+   v21 · Studio-first pages and the expand pill menu (Dec 2026)
+   Home, Studio, App, Visit. The bottom menu is an expand pill: icons only, and the page you are on
+   opens into an Ember pill with its name. The sliding lens is retired.
+   ===================================================================== */
+.dock-lens{display:none!important}
+.dock{gap:4px;padding:6px}
+.dock a{gap:0;padding:12px 14px;transition:background-color .35s ease,color .35s ease,gap .35s ease,padding .35s ease}
+.dock a span{display:inline-block;max-width:0;opacity:0;overflow:hidden;white-space:nowrap;transition:max-width .45s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
+#dock a[aria-current="page"]{background:var(--n-ember);gap:8px;padding:12px 20px}
+#dock a[aria-current="page"] span{max-width:9em;opacity:1}
+#dock a[aria-current="page"] svg .d{fill:#160800;fill-opacity:.25}
+.dock a:not([aria-current]):hover{background:rgba(255,255,255,.06)}
+@media (max-width:640px){
+  .dock{left:50%;right:auto;transform:translateX(-50%);justify-content:center}
+  .dock a{flex:0 0 auto;flex-direction:row;gap:0;padding:13px 15px;font-size:14px}
+  #dock a[aria-current="page"]{gap:7px;padding:13px 18px}
+  .dock a svg{width:21px;height:21px}
+}
+@media (prefers-reduced-motion:reduce){.dock a,.dock a span{transition:none}}
+
+/* Join steps (Visit page) and amenities (Studio page) */
+.jsteps{list-style:none;padding:0;margin:0 0 26px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.jsteps .pstep{grid-template-columns:1fr;align-items:start;gap:10px}
+.jsteps .pstep h3{margin:0 0 6px}
+.jsteps .pstep p{margin:0;color:var(--smoke)}
+.jsteps .pstep:nth-child(1) .pnum{color:var(--n-teal)} .jsteps .pstep:nth-child(2) .pnum{color:var(--n-amber)} .jsteps .pstep:nth-child(3) .pnum{color:var(--n-ember)}
+@media (max-width:880px){.jsteps{grid-template-columns:1fr}}
+.amen{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.amen li{display:flex;align-items:center;gap:12px;padding:16px 18px;border-radius:18px;border:1px solid var(--glass-rim,rgba(255,255,255,.1));font-weight:600}
+.amen svg{width:22px;height:22px;flex:none;stroke:var(--n-lime);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.amen li:last-child svg{stroke:var(--n-ember)} .amen li:last-child svg .d{fill:var(--n-ember);fill-opacity:.2}
+@media (max-width:880px){.amen{grid-template-columns:1fr 1fr}} @media (max-width:520px){.amen{grid-template-columns:1fr}}
+
+/* App page */
+.app-avail{list-style:none;padding:0;margin:22px 0 26px;display:flex;flex-wrap:wrap;gap:10px}
+.app-avail li{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(20,20,22,.6);font-size:14px;font-weight:600}
+.app-avail li:first-child{color:var(--n-lime)} .app-avail li:last-child{color:var(--n-sky)}
+.app-avail svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.app-avail svg .d{fill:currentColor;fill-opacity:.2}
+.train-list.feats{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.feats .feat .hc-body{padding:24px}
+.feats .feat .hc-ic{margin-bottom:12px}
+@media (max-width:1080px){.train-list.feats{grid-template-columns:1fr 1fr}} @media (max-width:640px){.train-list.feats{grid-template-columns:1fr}}
+@media (max-width:880px){#digital .phone-wrap{order:1;margin-top:28px}}

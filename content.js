@@ -12,10 +12,10 @@ export const DEFAULT_CONTENT = {
   ],
   fees: { registration: 500, ptMonthly: 6000, trialPass: 300, locker: 300, gstNote: 'Prices in Indian Rupees, exclusive of GST as applicable.', banner: 'Grand opening · December 2026' },
   plans: [
-    { id: 'monthly', name: 'Monthly', price: 2000, months: 1, cult: false, popular: false, enabled: true },
-    { id: 'quarterly', name: 'Quarterly', price: 6000, months: 3, cult: false, popular: false, enabled: true },
-    { id: 'half-yearly', name: 'Half-yearly', price: 12000, months: 6, cult: false, popular: false, enabled: true },
-    { id: 'annual', name: 'Annual', price: 24000, months: 12, cult: true, popular: true, enabled: true },
+    { id: 'monthly', name: 'Monthly', price: 2000, months: 1, freePlan: false, popular: false, enabled: true },
+    { id: 'quarterly', name: 'Quarterly', price: 6000, months: 3, freePlan: false, popular: false, enabled: true },
+    { id: 'half-yearly', name: 'Half-yearly', price: 12000, months: 6, freePlan: false, popular: false, enabled: true },
+    { id: 'annual', name: 'Annual', price: 24000, months: 12, freePlan: true, popular: true, enabled: true },
   ],
   benefits: [
     { text: 'Floor guidance from our trainers', who: 'all' },
@@ -23,7 +23,7 @@ export const DEFAULT_CONTENT = {
     { text: 'Clean bathrooms', who: 'all' },
     { text: 'Refreshment stall', who: 'all' },
     { text: 'Bodybuilding gallery and magazines', who: 'all' },
-    { text: 'Cult app access', who: 'annual' },
+    { text: 'One workout plan of your choice, free in the JARIN app', who: 'annual' },
   ],
   services: [
     { title: 'Diet & supplements', note: 'Plans built around your goal and routine.', items: [['First consultation', 1000], ['Monthly diet plan + follow-ups', 1500], ['Supplement guidance', 500]] },
@@ -46,8 +46,8 @@ export const GYM_PHOTOS = { 'in-hall': 'Whole floor with the JARIN wall', 'in-en
 export const PORTRAIT_PHOTOS = ['exterior', 'exterior-high', 'exterior-night', 'wall-strength', 'wall-overview', 'wall-entrance', 'exterior-dusk', 'wall-reception', 'tour-entrance-night', 'tour-entrance-elevated', 'tour-stairs', 'tour-reception', 'tour-cardio', 'tour-strength-top', 'tour-strength', 'tour-hiit', 'tour-physio', 'tour-bar'];
 // Each website page has its own photos, so no photo shows on two pages. They play like a short film:
 // Home opens on the building from outside, then walks in; each other page opens on a dark wallpaper.
-export const PAGE_PHOTOS = { home: ['in-hall', 'in-above', 'exterior-dusk', 'tour-entrance-night', 'tour-entrance-elevated', 'floor-wide', 'cardio-window', 'exterior-front', 'stairs', 'exterior'], membership: ['in-strength', 'wall-strength', 'tour-strength', 'tour-strength-top', 'wall-overview', 'top-freeweights', 'rack-row', 'top-machines', 'strength', 'dumbbell-row', 'machines', 'machine-row'], train: ['in-turf', 'in-cardio', 'tour-cardio', 'tour-hiit', 'tour-physio', 'top-cardio', 'treadmill', 'elliptical', 'stairmill', 'spin-bikes', 'cardio', 'functional-trainer', 'kettlebells', 'battle-ropes', 'top-hiit', 'turf', 'functional', 'mobility', 'physio'], visit: ['in-entry', 'tour-reception', 'tour-stairs', 'tour-bar', 'wall-reception', 'top-reception', 'reception', 'top-changing', 'lockers', 'washroom', 'top-amenities', 'recovery'] };
-export const PAGE_NAMES = { home: 'Home', membership: 'Membership', train: 'Train', visit: 'Visit' };
+export const PAGE_PHOTOS = { home: ['in-hall', 'in-above', 'exterior-dusk', 'tour-entrance-night', 'tour-entrance-elevated', 'floor-wide', 'cardio-window', 'exterior-front', 'stairs', 'exterior'], app: ['in-strength', 'wall-strength', 'tour-strength', 'tour-strength-top', 'wall-overview', 'top-freeweights', 'rack-row', 'top-machines', 'strength', 'dumbbell-row', 'machines', 'machine-row'], studio: ['in-turf', 'in-cardio', 'tour-cardio', 'tour-hiit', 'tour-physio', 'top-cardio', 'treadmill', 'elliptical', 'stairmill', 'spin-bikes', 'cardio', 'functional-trainer', 'kettlebells', 'battle-ropes', 'top-hiit', 'turf', 'functional', 'mobility', 'physio'], visit: ['in-entry', 'tour-reception', 'tour-stairs', 'tour-bar', 'wall-reception', 'top-reception', 'reception', 'top-changing', 'lockers', 'washroom', 'top-amenities', 'recovery'] };
+export const PAGE_NAMES = { home: 'Home', studio: 'Studio', app: 'App', visit: 'Visit' };
 export const PHOTO_SITES = { website: 'Website', member: 'Member portal', dashboard: 'Employee dashboard' };
 export function photoReel(c) {
   const d = DEFAULT_CONTENT.photo_reel; const r = (c && c.photo_reel) || d;
@@ -74,6 +74,9 @@ export const WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Sa
 export function contentFromRows(rows) {
   const c = JSON.parse(JSON.stringify(DEFAULT_CONTENT));
   for (const r of rows || []) if (r && r.key in c && r.value != null) c[r.key] = r.value;
+  // Plans saved before the Cult app was retired carry "cult"; that tick now means the free workout plan.
+  if (Array.isArray(c.plans)) c.plans = c.plans.map(({ cult, ...p }) => ({ ...p, freePlan: p.freePlan ?? !!cult }));
+  if (Array.isArray(c.benefits)) c.benefits = c.benefits.map(b => /cult app/i.test(b.text || '') ? { ...b, text: DEFAULT_CONTENT.benefits.find(x => x.who === 'annual').text } : b);
   return c;
 }
 export const money = n => '₹' + Number(n || 0).toLocaleString('en-IN');
@@ -91,20 +94,30 @@ export function applyToSite(SITE, c) {
   SITE.hoursNote = c.hours.note || '';
 }
 
-// Plain-text summary for the AI assistant.
-export function describeContent(c) {
+// Plain-text summary for the AI assistant. The public website shares only the starting membership price;
+// exact plan prices, registration and offer prices are for the member portal and the team's call back.
+export const fromPrice = c => { const ps = livePlans(c); return ps.length ? Math.min(...ps.map(perMonth)) : 0; };
+export function describeContent(c, { publicSite = false } = {}) {
   const fmt = t => { const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`; };
-  const plans = livePlans(c).map(p => `- ${p.name}: ${money(p.price)} ${periodLabel(p)} (works out to ${money(perMonth(p))} a month; pay on joining ${money(p.price + c.fees.registration)} including registration)${p.cult ? '; includes Cult app access' : ''}`).join('\n');
-  const annualNames = livePlans(c).filter(p => p.cult).map(p => p.name).join(', ') || 'annual';
+  const perk = livePlans(c).filter(p => p.freePlan).map(p => p.name).join(', ');
+  const plans = livePlans(c).map(p => `- ${p.name}: ${money(p.price)} ${periodLabel(p)} (works out to ${money(perMonth(p))} a month; pay on joining ${money(p.price + c.fees.registration)} including registration)${p.freePlan ? '; includes one workout plan of the member\'s choice free in the JARIN app' : ''}`).join('\n');
+  const services = `Extra services:\n${c.services.map(s => `- ${s.title} (${s.note}): ${s.items.map(([n, p]) => `${n} ${money(p)}`).join(', ')}`).join('\n')}`;
   return [
     `Quick facts: ${c.facts.map(f => `${f.value}: ${f.label}`).join('; ')}.`,
     `Opening hours: ${fmt(c.hours.open)} – ${fmt(c.hours.close)} every day${(c.hours.closed || []).length ? ` except ${c.hours.closed.join(', ')}` : ''}.${c.hours.note ? ' ' + c.hours.note : ''}`,
-    `Membership plans:\n${plans}`,
-    `One-time registration fee: ${money(c.fees.registration)}, on every plan.`,
-    `Personal trainer add-on: ${money(c.fees.ptMonthly)} per month on any plan (one-to-one coaching with their own plan).`,
-    `One-day trial pass: ${c.fees.trialPass ? money(c.fees.trialPass) : 'free'}. Personal locker: ${money(c.fees.locker)} per month.`,
-    `Included with every plan: ${c.benefits.filter(b => b.who === 'all').map(b => b.text).join('; ')}. Only with ${annualNames}: ${c.benefits.filter(b => b.who === 'annual').map(b => b.text).join('; ') || 'nothing extra'}.`,
-    `Extra services:\n${c.services.map(s => `- ${s.title} (${s.note}): ${s.items.map(([n, p]) => `${n} ${money(p)}`).join(', ')}`).join('\n')}`,
+    `The JARIN Fitness app is free for every member: workout plans from our trainers, food and calories, sleep, health, progress, levels and a digital Fitness ID card. It works on any phone or computer today; Android and iPhone apps are coming soon.`,
+    ...(publicSite ? [
+      `Membership: from ${money(fromPrice(c))} a month. Plans: ${livePlans(c).map(p => p.name).join(', ')}. Exact plan prices, the registration fee and offer prices are shared by the team on a call back, at the front desk, or in the member app for members.`,
+      `Personal trainer: available on any plan; the team shares the price on a call back.`,
+      `One-day trial pass: ${c.fees.trialPass ? money(c.fees.trialPass) : 'free'}.`,
+    ] : [
+      `Membership plans:\n${plans}`,
+      `One-time registration fee: ${money(c.fees.registration)}, on every plan.`,
+      `Personal trainer add-on: ${money(c.fees.ptMonthly)} per month on any plan (one-to-one coaching with their own plan).`,
+      `One-day trial pass: ${c.fees.trialPass ? money(c.fees.trialPass) : 'free'}. Personal locker: ${money(c.fees.locker)} per month.`,
+    ]),
+    `Included with every plan: ${c.benefits.filter(b => b.who === 'all').map(b => b.text).join('; ')}. Only with ${perk || 'the annual plan'}: ${c.benefits.filter(b => b.who === 'annual').map(b => b.text).join('; ') || 'nothing extra'}.`,
+    services,
     `Terms: ${c.terms.join(' ')} ${c.fees.gstNote}`,
   ].join('\n\n');
 }

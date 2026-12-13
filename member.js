@@ -6,7 +6,7 @@ import { supabase, configured } from './supabase.js';
 import { showLoader } from './loader.js';
 import { createBackdrop } from './photos.js';
 import { mountReel } from './reel.js';
-import { DEFAULT_CONTENT } from './content.js';
+import { DEFAULT_CONTENT, contentFromRows, livePlans, perMonth, periodLabel } from './content.js';
 import { workoutDays, saveTick } from './workouts.js';
 import { renderApp, loadExtras } from './app.js';
 import { SITE, DAYS, openStatus, fmtTime } from './site-config.js';
@@ -103,19 +103,21 @@ function renderNewPassword() {
 async function q(p) { const { data, error } = await p; if (error) throw error; return data; }
 async function loadData() {
   const mid = me.member_id;
-  const [m, pays, vis, hist, offers, st, mine, plans, logs, extras] = await Promise.all([
+  const [m, pays, vis, hist, offers, st, mine, plans, logs, extras, content] = await Promise.all([
     q(supabase.from('members').select('*').eq('id', mid).maybeSingle()),
     q(supabase.from('payments').select('*').eq('member_id', mid).order('paid_on', { ascending: false })),
     q(supabase.from('attendance').select('visit_date,visit_time').eq('member_id', mid).gte('visit_date', addDays(today(), -400))),
     q(supabase.from('member_history').select('changed_at,changes').eq('member_id', mid).order('changed_at')),
-    q(supabase.from('offers').select('title,details,tag,valid_until').order('created_at', { ascending: false })),
+    q(supabase.from('offers').select('title,details,tag,valid_until,starts_on,highlight,price_rows').order('created_at', { ascending: false })),
     q(supabase.from('settings').select('gym_name,currency').eq('id', 1).maybeSingle()),
     q(supabase.from('member_offers').select('title,details,valid_until,status,created_by_name').eq('member_id', mid).eq('status', 'active')),
     q(supabase.rpc('member_workouts')).catch(() => []),
     q(supabase.from('workout_logs').select('id,plan_id,day_no,done_on,items,total').eq('member_id', mid).gte('done_on', addDays(today(), -400))).catch(() => []),
     loadExtras(mid),
+    // Plan prices, fees and benefits now live here (the public website shows only the starting price).
+    q(supabase.from('site_content').select('key,value').in('key', ['plans', 'fees', 'benefits'])).catch(() => []),
   ]);
-  D.plans = plans || []; D.logs = logs || []; D.x = extras;
+  D.plans = plans || []; D.logs = logs || []; D.x = extras; D.content = contentFromRows(content || []);
   D.mine = mine.filter(o => !o.valid_until || o.valid_until >= today());
   D.member = m; D.payments = pays; D.visits = vis; D.history = hist; D.offers = offers;
   if (st) D.settings = { gymName: st.gym_name || BRAND, currency: st.currency || '₹' };
@@ -178,7 +180,7 @@ function renderDashboard() {
         <div class="mcard-foot">JARIN FITNESS STUDIO · show this at the front desk</div>
       </div>
       <section class="panel mp-ring">${ring(st.left, total)}
-        ${st.none ? `<div class="meta" style="text-align:center">Your Membership ID is ready. Pick a plan at the front desk or on WhatsApp to start training.</div><div class="actions" style="justify-content:center">${wa ? `<a class="btn primary" href="${wa}" target="_blank" rel="noopener">Start on WhatsApp</a>` : ''}<a class="btn" href="/#plans">See plans</a></div>` : st.left <= 15 ? `<div class="meta" style="text-align:center">${st.left < 0 ? 'Your membership has ended.' : 'Your membership ends soon.'} Renew to keep your streak going.</div><div class="actions" style="justify-content:center">${wa ? `<a class="btn primary" href="${wa}" target="_blank" rel="noopener">Renew on WhatsApp</a>` : ''}<span class="meta" style="user-select:all">${esc(SITE.phone)}</span></div>` : `<div class="meta" style="text-align:center">Renews on ${esc(fmtDate(addDays(m.expiry_date, 1)))}</div>`}
+        ${st.none ? `<div class="meta" style="text-align:center">Your Membership ID is ready. Pick a plan at the front desk or on WhatsApp to start training.</div><div class="actions" style="justify-content:center">${wa ? `<a class="btn primary" href="${wa}" target="_blank" rel="noopener">Start on WhatsApp</a>` : ''}<button type="button" class="btn" data-nav="membership" data-tab="prices">See plans and prices</button></div>` : st.left <= 15 ? `<div class="meta" style="text-align:center">${st.left < 0 ? 'Your membership has ended.' : 'Your membership ends soon.'} Renew to keep your streak going.</div><div class="actions" style="justify-content:center">${wa ? `<a class="btn primary" href="${wa}" target="_blank" rel="noopener">Renew on WhatsApp</a>` : ''}<span class="meta" style="user-select:all">${esc(SITE.phone)}</span></div>` : `<div class="meta" style="text-align:center">Renews on ${esc(fmtDate(addDays(m.expiry_date, 1)))}</div>`}
       </section>
     </div>
 
@@ -194,9 +196,21 @@ function renderDashboard() {
         ${wpts.length > 1 ? lineChart(wpts) : '<div class="empty">Your coach records your weight at check-ups. Once there are two readings, your progress line appears here.</div>'}</section>`,
     offers: `    ${D.mine.length ? `<section class="panel" style="border-color:var(--accent);background:linear-gradient(135deg,#2A1C14,var(--surface) 60%)"><div class="panel-head"><h2>🎁 Your personal renewal offer</h2><span class="meta">just for you</span></div><div class="mp-offers">${D.mine.map(o => `<article class="mp-offer"><h3>${esc(o.title)}</h3>${o.details ? `<p>${esc(o.details)}</p>` : ''}${o.valid_until ? `<small>Valid till ${esc(fmtDate(o.valid_until))}</small>` : ''}${o.created_by_name ? `<p style="margin-top:8px">From ${esc(o.created_by_name)}, ${esc(D.settings.gymName)}</p>` : ''}</article>`).join('')}</div>${wa ? `<div class="actions"><a class="btn primary" href="${wa.replace(encodeURIComponent("I'd like to renew my membership."), encodeURIComponent("I'd like to renew with my personal offer."))}" target="_blank" rel="noopener">Claim on WhatsApp</a></div>` : ''}</section>` : ''}
 
-    ${D.offers.length ? `<section class="panel"><div class="panel-head"><h2>Offers for you</h2><span class="meta">ask at the front desk to claim</span></div><div class="mp-offers">${D.offers.map(o => `<article class="mp-offer">${o.tag ? `<b>${esc(o.tag)}</b>` : ''}<h3>${esc(o.title)}</h3>${o.details ? `<p>${esc(o.details)}</p>` : ''}${o.valid_until ? `<small>Valid till ${esc(fmtDate(o.valid_until))}</small>` : ''}</article>`).join('')}</div></section>` : ''}
+    ${D.offers.length ? `<section class="panel"><div class="panel-head"><h2>Offers for you</h2><span class="meta">ask at the front desk to claim</span></div><div class="mp-offers">${D.offers.map(o => `<article class="mp-offer">${o.tag ? `<b>${esc(o.tag)}</b>` : ''}<h3>${esc(o.title)}</h3>${Array.isArray(o.price_rows) && o.price_rows.length ? `<ul class="mp-prows">${o.price_rows.map(r => `<li><span>${esc(r.label)}</span><span>${r.was && Number(r.was) !== Number(r.now) ? `<s>${esc(money(r.was))}</s> ` : ''}<b>${esc(money(r.now))}</b></span></li>`).join('')}</ul>` : ''}${o.details ? `<p>${esc(o.details)}</p>` : ''}${o.starts_on && o.starts_on > today() ? `<small>Starts ${esc(fmtDate(o.starts_on))}</small>` : o.valid_until ? `<small>Valid till ${esc(fmtDate(o.valid_until))}</small>` : ''}</article>`).join('')}</div></section>` : ''}
 
 ${D.mine.length || D.offers.length ? '' : '<section class="panel"><h2>Offers</h2><div class="empty">No offers right now. New seasonal and renewal offers appear here as soon as the gym adds them.</div></section>'}`,
+    prices: (() => {
+      const c = D.content; const ps = livePlans(c); const f = c.fees || {}; const mine = ps.find(p => p.name === m.plan);
+      const perk = ps.filter(p => p.freePlan).map(p => p.name); const extra = (c.benefits || []).filter(b => b.who !== 'all');
+      return `<section class="panel"><div class="panel-head"><h2>Plans and prices</h2><span class="meta">${mine ? `You are on ${esc(mine.name)}` : 'Pick a plan at the front desk'}</span></div>
+        <div class="mp-plans">${ps.map(p => `<article class="mp-plan${mine && mine.name === p.name ? ' mine' : ''}">${mine && mine.name === p.name ? '<span class="chip good">Your plan</span>' : p.popular ? '<span class="chip neutral">Most chosen</span>' : ''}
+          <h3>${esc(p.name)}</h3><div class="mp-price">${esc(money(p.price))}<small>${esc(periodLabel(p))}</small></div>
+          <ul><li>${esc(money(perMonth(p)))} a month</li><li>${mine ? `Renew for ${esc(money(p.price))}` : `Join for ${esc(money(p.price + (f.registration || 0)))} with registration`}</li>${p.freePlan ? '<li class="perk">One workout plan of your choice, free</li>' : ''}</ul></article>`).join('')}</div>
+        <dl class="mp-fees">${f.registration ? `<div><dt>One-time registration</dt><dd>${esc(money(f.registration))}${mine ? ' · already paid' : ''}</dd></div>` : ''}${f.ptMonthly ? `<div><dt>Personal trainer</dt><dd>${esc(money(f.ptMonthly))} a month</dd></div>` : ''}${f.locker ? `<div><dt>Personal locker</dt><dd>${esc(money(f.locker))} a month</dd></div>` : ''}</dl>
+        ${extra.length && perk.length ? `<div class="meta">On ${esc(perk.join(' or '))}: ${esc(extra.map(b => b.text).join('; '))}. Choose it on the Workouts page, under Plans.</div>` : ''}
+        <div class="actions">${wa ? `<a class="btn primary" href="${wa}" target="_blank" rel="noopener">Renew or change plan on WhatsApp</a>` : ''}<button type="button" class="btn" data-nav="membership" data-tab="offers">See offers</button></div>
+        ${f.gstNote ? `<div class="meta">${esc(f.gstNote)}</div>` : ''}</section>`;
+    })(),
     payments: `      <section class="panel"><h2>Payments</h2>
         ${D.payments.length ? `<div class="tbl-wrap"><table><thead><tr><th>Date</th><th>For</th><th>Offer</th><th class="num">Amount</th><th>Invoice</th></tr></thead><tbody>${D.payments.map(p => `<tr><td>${esc(fmtDate(p.paid_on))}</td><td>${p.type === 'registration' ? 'Registration fee' : (p.type === 'new' ? 'Joining' : p.type === 'workout_plan' ? 'Workout plan' : 'Renewal') + ' · ' + esc(p.plan || '')}</td><td>${esc(p.offer || '—')}</td><td class="num">${esc(money(p.amount))}</td><td>${p.invoice_no ? `<button class="btn sm" data-act="invoice" data-inv="${esc(p.invoice_no)}">${esc(p.invoice_no)}</button>` : '—'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No payments recorded.</div>'}</section>`,
     details: `      <section class="panel"><h2>My details</h2>
@@ -255,6 +269,18 @@ document.addEventListener('click', async e => {
   if (act === 'trOpen') { ui.page = 'workouts'; ui.tab.workouts = 'plans'; ui.wpOpen = el.dataset.id; ui.wpDay = Number(el.dataset.day) || 0; renderDashboard(); const t = document.querySelector('.wp-detail'); if (t) t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); return; }
   if (act === 'wpOpen') { ui.wpOpen = ui.wpOpen === el.dataset.id ? null : el.dataset.id; ui.wpDay = 0; renderDashboard(); return; }
   if (act === 'wpDay') { ui.wpDay = Number(el.dataset.v); renderDashboard(); return; }
+  if (act === 'wpClaim') {
+    // Annual perk: unlock one workout plan of the member's choice, free. The database checks the perk and the yearly allowance.
+    if (!confirm(`Use your free plan on "${el.dataset.title}"? You can choose one plan free every 12 months.`)) return;
+    el.disabled = true;
+    try {
+      const { data, error } = await supabase.rpc('claim_free_plan', { p_plan: el.dataset.id }); if (error) throw error;
+      if (!data || !data.ok) { const why = { used: 'You have already used your free plan this year.', no_perk: 'Your current plan does not include a free workout plan.', already_open: 'This plan is already open for you.' }; toast(why[data && data.reason] || 'That did not work. Please try again.'); el.disabled = false; return; }
+      D.plans = await supabase.rpc('member_workouts').then(r => r.data || D.plans);
+      toast(`${data.title} is unlocked. Enjoy your training!`); renderDashboard();
+    } catch (err) { el.disabled = false; toast(friendly(err)); }
+    return;
+  }
   if (act === 'wpTick') {
     const t = { plan: el.dataset.plan, day: Number(el.dataset.day), i: Number(el.dataset.i), total: Number(el.dataset.total), on: el.checked };
     el.closest('.wp-ex')?.classList.toggle('done', el.checked);

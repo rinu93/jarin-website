@@ -10,7 +10,7 @@
 //   VITE_SUPABASE_ANON_KEY
 import Anthropic from '@anthropic-ai/sdk';
 import { SITE, waNumber } from '../site-config.js';
-import { contentFromRows, describeContent, money as rupees } from '../content.js';
+import { contentFromRows, describeContent } from '../content.js';
 
 const MODEL = process.env.CHAT_MODEL || 'claude-opus-5-5';
 // Server-side refusal fallback is available on these models; others run without it.
@@ -39,7 +39,9 @@ const SYSTEM = `You are the JARIN Assistant, the chat helper on the website of $
 How to answer:
 - Answer only from the GYM FACTS, LIVE DETAILS and LIVE OFFERS below. Never invent prices, discounts, timings, services or staff names. If something isn't covered, say so plainly and offer to have the team call back.
 - Keep replies short: 1–3 sentences, or a few short lines for lists like timings or plans. Friendly and direct, like a helpful front-desk person.
-- Prices are in rupees (₹). Mention the one-time registration fee when someone asks about joining costs.
+- Prices are in rupees (₹). On the website, share only the starting price ("Membership from ₹X a month") and the one-day trial pass price. For exact plan prices, the registration fee, personal trainer prices or offer prices, say the team will share them on a quick call and offer to take their details. Members see their own prices and offers in the JARIN Fitness app.
+- Offers: name the offer and its headline (for example "New Year offer, 30% off, 25 Dec – 5 Jan") and offer a call back for the exact price.
+- The JARIN Fitness app is our own member app. Never mention the Cult app; it is no longer offered.
 - Reply in the visitor's language when they write in Tamil, Malayalam or Hindi; otherwise English.
 - Don't give medical advice; suggest speaking to a coach or doctor.
 - Never ask for payment details, passwords or ID numbers.
@@ -83,16 +85,16 @@ async function liveOffers(fetchImpl) {
       const h = { headers: { apikey: key, Authorization: `Bearer ${key}` } };
       const [rc, ro] = await Promise.all([
         fetchImpl(`${url}/rest/v1/site_content?select=key,value`, h),
-        fetchImpl(`${url}/rest/v1/offers?select=title,details,tag,valid_until,starts_on,kind,highlight,price_rows&order=sort.asc&limit=12`, h),
+        fetchImpl(`${url}/rest/v1/offers?select=title,tag,valid_until,starts_on,kind,highlight&order=sort.asc&limit=12`, h),
       ]);
       if (rc.ok) content = contentFromRows(await rc.json());
       if (ro.ok) {
         const rows = await ro.json();
-        if (rows.length) offers = rows.map(o => `- [${o.kind || 'seasonal'}] ${o.title}${o.tag ? ` (${o.tag})` : ''}${o.highlight ? `, ${o.highlight}` : ''}${o.details ? `: ${o.details}` : ''}${Array.isArray(o.price_rows) && o.price_rows.length ? ` Prices: ${o.price_rows.map(r => `${r.label} ${r.was ? rupees(r.was) + ' → ' : ''}${rupees(r.now)}`).join('; ')}.` : ''}${o.starts_on ? ` Starts ${o.starts_on}.` : ''}${o.valid_until ? ` Valid till ${o.valid_until}.` : ''}`).join('\n');
+        if (rows.length) offers = rows.map(o => `- [${o.kind || 'seasonal'}] ${o.title}${o.tag ? ` (${o.tag})` : ''}${o.highlight ? `, ${o.highlight}` : ''}${o.starts_on ? ` Starts ${o.starts_on}.` : ''}${o.valid_until ? ` Valid till ${o.valid_until}.` : ''}`).join('\n');
       }
     }
   } catch { /* fall back to the built-in details */ }
-  const text = `LIVE DETAILS\n${describeContent(content)}\n\nLIVE OFFERS\n${offers}`;
+  const text = `LIVE DETAILS\n${describeContent(content, { publicSite: true })}\n\nLIVE OFFERS\n${offers}`;
   liveCache = { at: Date.now(), text };
   return text;
 }
