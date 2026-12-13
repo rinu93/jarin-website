@@ -1,6 +1,6 @@
-// "Walk through the studio": the Studio page's signature scroll. The section holds in place while the
-// visitor scrolls, and walks from the front door through each space, with its photo, a line about it
-// and what's in it. Story-style bars on the photo show the route and jump to a stop when tapped.
+// "Walk through the studio": the Studio page's signature tour. It plays by itself like a story, from the
+// front door through each space, with its photo, a line about it and what's in it. Bars on the photo show
+// the route; arrows, swipes and a tap on a bar move it on at the visitor's own pace.
 // Equipment is powered by Cult. No floor plan or layout details are shown on the site.
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -36,13 +36,26 @@ const img = (s, i) => `<img src="/photos/${s.photo}-sm.webp" srcset="/photos/${s
 // Phones show the first six items and a "+N more" chip; laptops show the whole list.
 const kitHtml = kit => kit.map(([k, sub], i) => `<li style="--i:${i}"><b>${esc(k)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</li>`).join('') + (kit.length > 6 ? `<li class="more"><b>+${kit.length - 6} more</b></li>` : '');
 
+const ICON = {
+  prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+  next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>',
+  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" class="fill"/></svg>',
+};
+const DUR = 4500;                                                     // time at each stop, in ms
+
 export function floorSection(plates = '') {
   const n = STOPS.length;
-  return `<section class="walk" id="equipment" style="--n:${n}"><div class="wrap">
-    <div class="sec-top"><div>${plates}<h2>Walk through the studio</h2></div><p class="lede">3,000 sq ft on the first floor. Keep scrolling to walk from the front door to the refreshment bar, or tap a bar on the photo to jump.</p></div></div>
+  return `<section class="walk" id="equipment" style="--n:${n};--dur:${DUR}ms"><div class="wrap">
+    <div class="sec-top"><div>${plates}<h2>Walk through the studio</h2></div><p class="lede">3,000 sq ft on the first floor, from the front door to the refreshment bar. The tour moves on by itself; use the arrows or swipe the photo to go at your own pace.</p></div></div>
     <div class="walk-track"><div class="walk-stick"><div class="wrap walk-in">
       <figure class="walk-ph">${STOPS.map(img).join('')}
         <div class="walk-bars" role="group" aria-label="Stops in the studio">${STOPS.map((s, i) => `<button type="button" data-stop="${i}" aria-label="${esc(s.name)}, stop ${i + 1} of ${n}"><i></i></button>`).join('')}</div>
+        <div class="walk-ctl">
+          <button type="button" data-walk="prev" aria-label="Previous stop">${ICON.prev}</button>
+          <button type="button" data-walk="play" aria-label="Pause the walk-through">${ICON.pause}</button>
+          <button type="button" data-walk="next" aria-label="Next stop">${ICON.next}</button>
+        </div>
       </figure>
       <div class="walk-card" aria-live="polite">
         <p class="walk-step" id="walkStep">Stop 1 of ${n}</p>
@@ -56,37 +69,88 @@ export function floorSection(plates = '') {
   </section>`;
 }
 
+// Plays like a story: each stop shows for DUR, its bar fills, then the next stop comes in, and after
+// the last it starts again. It only runs while it's on screen and the tab is open; it waits while the
+// pointer is over the photo, and Pause stops it. With reduced motion it starts paused.
 export function mountFloor() {
   const root = document.getElementById('equipment'); if (!root || root.dataset.fp) return; root.dataset.fp = '1';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const track = root.querySelector('.walk-track'), imgs = [...root.querySelectorAll('.walk-ph img')], bars = [...root.querySelectorAll('.walk-bars i')];
+  const fig = root.querySelector('.walk-ph'), imgs = [...fig.querySelectorAll('img')], bars = [...root.querySelectorAll('.walk-bars i')];
   const $ = id => root.querySelector('#' + id); const card = root.querySelector('.walk-card');
-  const n = STOPS.length; let cur = 0, raf = 0;
-  const stepPx = () => (track.offsetHeight - innerHeight) / n;           // scroll distance per stop
-  const show = i => {
-    if (i === cur) return; cur = i; const s = STOPS[i];
-    imgs.forEach((im, k) => { im.classList.toggle('on', k === i); if (k !== i) im.style.transform = ''; });
-    // load the next photo ahead of time so it never pops in
-    const nx = imgs[i + 1]; if (nx && nx.loading === 'lazy') nx.loading = 'eager';
-    $('walkStep').textContent = `Stop ${i + 1} of ${n}`; $('walkName').textContent = s.name; $('walkBlurb').textContent = s.blurb;
-    $('walkKit').innerHTML = kitHtml(s.kit); $('walkNext').textContent = i < n - 1 ? `Next: ${STOPS[i + 1].name}` : 'End of the walk. Book a trial day to see it in person.';
-    if (!reduced) { card.classList.remove('swap'); void card.offsetWidth; card.classList.add('swap'); }
+  const playBtn = root.querySelector('[data-walk="play"]');
+  const n = STOPS.length; let cur = 0, elapsed = 0, last = 0, raf = 0;
+  let paused = reduced, hover = false, onScreen = false;
+  const running = () => !paused && !hover && onScreen && !document.hidden;
+
+  const fill = () => bars.forEach((b, k) => b.style.transform = `scaleX(${k < cur ? 1 : k > cur ? 0 : Math.min(1, elapsed / DUR).toFixed(3)})`);
+  const fillCard = (box, i) => {
+    const s = STOPS[i];
+    box.querySelector('.walk-step').textContent = `Stop ${i + 1} of ${n}`; box.querySelector('.walk-name').textContent = s.name;
+    box.querySelector('.walk-blurb').textContent = s.blurb; box.querySelector('.walk-kit').innerHTML = kitHtml(s.kit);
+    box.querySelector('.walk-next').textContent = i < n - 1 ? `Next: ${STOPS[i + 1].name}` : 'End of the walk. Book a trial day to see it in person.';
   };
-  const update = () => {
-    raf = 0; if (!track.offsetParent) return;                            // Studio page not showing
-    const st = stepPx(); const y = -track.getBoundingClientRect().top;
-    const i = Math.max(0, Math.min(n - 1, Math.floor(y / st)));
-    show(i);
-    bars.forEach((b, k) => b.style.transform = `scaleX(${Math.max(0, Math.min(1, (y - k * st) / st)).toFixed(3)})`);
-    // walking forward: the photo moves in a little as you go through each stop
-    if (!reduced) { const local = Math.max(0, Math.min(1, y / st - i)); imgs[i].style.transform = `scale(${(1.02 + local * 0.05).toFixed(4)})`; }
+  const show = (i, user) => {
+    i = (i + n) % n; elapsed = 0;
+    if (i !== cur) {
+      const old = imgs[cur];
+      // the photo that fades out keeps its zoom, so it doesn't jump back while it fades
+      old.style.transform = getComputedStyle(old).transform; setTimeout(() => { if (!old.classList.contains('on')) old.style.transform = ''; }, 600);
+      cur = i; imgs.forEach((im, k) => im.classList.toggle('on', k === i));
+      const nx = imgs[(i + 1) % n]; if (nx.loading === 'lazy') nx.loading = 'eager';   // load the next photo ahead of time
+      fillCard(card, i);
+      if (!reduced) { card.classList.remove('swap'); void card.offsetWidth; card.classList.add('swap'); }
+    }
+    fill(); if (user) last = performance.now();
   };
-  const queue = () => { if (!raf) raf = requestAnimationFrame(update); };
-  addEventListener('scroll', queue, { passive: true }); addEventListener('resize', queue); addEventListener('hashchange', () => setTimeout(queue, 400));
-  root.querySelector('.walk-bars').addEventListener('click', e => {
-    const b = e.target.closest('[data-stop]'); if (!b) return;
-    const top = track.getBoundingClientRect().top + scrollY + (+b.dataset.stop + 0.15) * stepPx();
-    scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' });
+  const tick = t => {
+    raf = 0; const dt = last ? Math.min(100, t - last) : 0; last = t;
+    if (running()) { elapsed += dt; if (elapsed >= DUR) show(cur + 1); else fill(); }
+    fig.classList.toggle('hold', !running());
+    if (onScreen) raf = requestAnimationFrame(tick);
+  };
+  const loop = () => { if (!raf) { last = 0; raf = requestAnimationFrame(tick); } };
+  const setPaused = p => {
+    paused = p; root.classList.toggle('paused', p);
+    playBtn.innerHTML = p ? ICON.play : ICON.pause; playBtn.setAttribute('aria-label', p ? 'Play the walk-through' : 'Pause the walk-through');
+    fig.classList.toggle('hold', !running());
+  };
+
+  root.addEventListener('click', e => {
+    const b = e.target.closest('[data-stop],[data-walk]'); if (!b) return;
+    const w = b.dataset.walk;
+    if (w === 'play') return setPaused(!paused);
+    show(w === 'prev' ? cur - 1 : w === 'next' ? cur + 1 : +b.dataset.stop, true);
   });
-  update();
+  root.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault(); show(cur + (e.key === 'ArrowRight' ? 1 : -1), true);
+  });
+  // laptop: wait while the pointer is over the photo
+  if (matchMedia('(hover: hover)').matches) {
+    fig.addEventListener('pointerenter', () => { hover = true; }); fig.addEventListener('pointerleave', () => { hover = false; });
+  }
+  // phone: swipe the photo left or right
+  let sx = 0, sy = 0;
+  fig.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  fig.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) show(cur + (dx < 0 ? 1 : -1), true);
+  }, { passive: true });
+  new IntersectionObserver(([en]) => { onScreen = en.isIntersecting; if (onScreen) loop(); fig.classList.toggle('hold', !running()); }, { threshold: 0.35 }).observe(fig);
+  document.addEventListener('visibilitychange', () => { last = 0; });
+
+  // keep the card as tall as its longest stop so the page below never jumps
+  const measure = () => {
+    if (!card.offsetParent) return;
+    const probe = card.cloneNode(true); probe.removeAttribute('id'); probe.removeAttribute('aria-live'); probe.classList.remove('swap');
+    probe.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+    Object.assign(probe.style, { position: 'absolute', visibility: 'hidden', left: '0', top: '0', width: card.offsetWidth + 'px', minHeight: '0' });
+    card.parentNode.appendChild(probe);
+    let h = 0; STOPS.forEach((_, i) => { fillCard(probe, i); h = Math.max(h, probe.offsetHeight); });
+    probe.remove(); card.style.minHeight = h + 'px';
+  };
+  let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(measure, 150); });
+  addEventListener('hashchange', () => setTimeout(measure, 120));
+  if (document.fonts) document.fonts.ready.then(measure);
+  measure(); setPaused(paused); fill();
 }

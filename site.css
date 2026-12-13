@@ -1415,16 +1415,25 @@ html.has-bd:not([data-page=home]) .bd{--bd-scrim:linear-gradient(90deg,rgba(5,5,
 @media (max-width:1080px){.train-list.feats{grid-template-columns:1fr 1fr}} @media (max-width:640px){.train-list.feats{grid-template-columns:1fr}}
 @media (max-width:880px){#digital .phone-wrap{order:1;margin-top:28px}}
 
-/* ===== v22: Studio walk-through (sticky scroll, one stop per photo) ===== */
+/* ===== v24: Studio walk-through (plays by itself like a story, with Previous / Pause / Next) ===== */
 .walk{padding-bottom:clamp(40px,6vw,80px)}
 .walk .sec-top{margin-bottom:0}
 .walk .fine{margin-top:8px}
-.walk-track{position:relative;height:calc(100svh + var(--n) * 30svh)}
-.walk-stick{position:sticky;top:0;height:100svh;display:flex;align-items:center;padding:76px 0 92px;box-sizing:border-box}
+.walk-stick{padding:clamp(20px,3vw,34px) 0 6px}
 .walk-in{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(24px,4vw,48px);align-items:center;width:100%}
 .walk-ph{position:relative;margin:0;justify-self:center;width:min(100%,calc((100svh - 190px) * 1.5));aspect-ratio:3/2;border-radius:24px;overflow:hidden;background:#0c0a09;border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 70px -34px rgba(0,0,0,.95)}
-.walk-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.02);transform-origin:50% 60%;transition:opacity .45s ease;will-change:opacity,transform}
-.walk-ph img.on{opacity:1}
+.walk-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.02);transform-origin:50% 60%;transition:opacity .5s ease;will-change:opacity,transform}
+.walk-ph img.on{opacity:1;animation:walk-push var(--dur,4.5s) linear both}
+.walk-ph.hold img.on{animation-play-state:paused}
+@keyframes walk-push{from{transform:scale(1.02)}to{transform:scale(1.08)}}
+.walk-ph::before{content:"";position:absolute;inset:auto 0 0;height:90px;background:linear-gradient(transparent,rgba(0,0,0,.5));pointer-events:none;z-index:1}
+.walk-ctl{position:absolute;right:12px;bottom:12px;z-index:2;display:flex;gap:6px}
+.walk-ctl button{width:42px;height:42px;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(10,8,7,.5);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;cursor:pointer;transition:background .2s,border-color .2s,transform .15s}
+.walk-ctl button:hover{background:rgba(242,122,36,.85);border-color:transparent}
+.walk-ctl button:active{transform:scale(.92)}
+.walk-ctl button:focus-visible{outline:2px solid var(--n-amber,#F2B544);outline-offset:2px}
+.walk-ctl svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.walk-ctl svg .fill{fill:currentColor;stroke-width:1.4}
 .walk-ph::after{content:"";position:absolute;inset:0 0 auto;height:70px;background:linear-gradient(rgba(0,0,0,.55),transparent);pointer-events:none;z-index:1}
 .walk-bars{position:absolute;left:14px;right:14px;top:10px;display:flex;gap:5px;z-index:2}
 .walk-bars button{position:relative;flex:1;height:22px;padding:0;border:0;background:none;cursor:pointer}
@@ -1446,8 +1455,9 @@ html.has-bd:not([data-page=home]) .bd{--bd-scrim:linear-gradient(90deg,rgba(5,5,
 .walk-card.swap>:nth-child(2){animation-delay:.03s}.walk-card.swap>:nth-child(3){animation-delay:.06s}.walk-card.swap>:nth-child(n+4){animation-delay:.09s}
 @keyframes rv-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @media (max-width:880px){
-  .walk-track{height:calc(100svh + var(--n) * 34svh)}
-  .walk-stick{align-items:flex-start;padding:70px 0 88px}
+  .walk-stick{padding:16px 0 4px}
+  .walk-ctl{right:10px;bottom:10px}
+  .walk-ctl button{width:40px;height:40px}
   .walk-in{grid-template-columns:minmax(0,1fr);gap:14px}
   .walk-ph{width:100%;aspect-ratio:16/10;border-radius:20px}
   .walk-name{font-size:1.6rem;margin-bottom:6px}
@@ -1460,8 +1470,7 @@ html.has-bd:not([data-page=home]) .bd{--bd-scrim:linear-gradient(90deg,rgba(5,5,
 }
 .walk-kit li.more{display:none}
 @media (max-width:880px){.walk-kit li:nth-child(n+7):not(.more){display:none}.walk-kit li.more{display:block;border-style:dashed;border-left-style:dashed}}
-@media (max-width:880px) and (max-height:760px){.walk-ph{aspect-ratio:16/9}.walk-blurb{font-size:.86rem}}
-@media (prefers-reduced-motion:reduce){.walk-ph img{transition:none}.walk-card.swap>*{animation:none}}
+@media (prefers-reduced-motion:reduce){.walk-ph img,.walk-ph img.on{transition:none;animation:none}.walk-card.swap>*{animation:none}}
 
 /* ===== v22: App page tour (sticky phone, screen follows the feature in view) ===== */
 .app-tour{padding-top:clamp(110px,12vw,150px)}
