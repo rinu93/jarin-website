@@ -1442,7 +1442,7 @@ html.has-bd:not([data-page=home]) .bd{--bd-scrim:linear-gradient(90deg,rgba(5,5,
 .walk-bars i{background:var(--n-ember,#F27A24);transform:scaleX(0);transform-origin:left center}
 .walk-bars button:focus-visible{outline:2px solid var(--n-amber,#F2B544);outline-offset:2px;border-radius:4px}
 .walk-card{min-width:0}
-.walk-step{margin:0 0 6px;font:500 .8rem/1.2 Inter,system-ui,sans-serif;color:rgba(238,230,218,.6)}
+/* .walk-step removed: the bars on the photo show the stop */
 .walk-name{margin:0 0 10px;font:700 clamp(1.8rem,3.2vw,2.7rem)/1.05 Outfit,sans-serif;color:var(--cream,#EDE6DC)}
 .walk-blurb{margin:0 0 16px;color:rgba(238,230,218,.8);max-width:46ch}
 .walk-kit{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}

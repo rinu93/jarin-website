@@ -58,7 +58,6 @@ export function floorSection(plates = '') {
         </div>
       </figure>
       <div class="walk-card" aria-live="polite">
-        <p class="walk-step" id="walkStep">Stop 1 of ${n}</p>
         <h3 class="walk-name" id="walkName">${esc(STOPS[0].name)}</h3>
         <p class="walk-blurb" id="walkBlurb">${esc(STOPS[0].blurb)}</p>
         <ul class="walk-kit" id="walkKit">${kitHtml(STOPS[0].kit)}</ul>
@@ -85,7 +84,7 @@ export function mountFloor() {
   const fill = () => bars.forEach((b, k) => b.style.transform = `scaleX(${k < cur ? 1 : k > cur ? 0 : Math.min(1, elapsed / DUR).toFixed(3)})`);
   const fillCard = (box, i) => {
     const s = STOPS[i];
-    box.querySelector('.walk-step').textContent = `Stop ${i + 1} of ${n}`; box.querySelector('.walk-name').textContent = s.name;
+    box.querySelector('.walk-name').textContent = s.name;
     box.querySelector('.walk-blurb').textContent = s.blurb; box.querySelector('.walk-kit').innerHTML = kitHtml(s.kit);
     box.querySelector('.walk-next').textContent = i < n - 1 ? `Next: ${STOPS[i + 1].name}` : 'End of the walk. Book a trial day to see it in person.';
   };
