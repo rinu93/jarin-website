@@ -79,7 +79,7 @@ export function mountFloor() {
     show(i);
     bars.forEach((b, k) => b.style.transform = `scaleX(${Math.max(0, Math.min(1, (y - k * st) / st)).toFixed(3)})`);
     // walking forward: the photo moves in a little as you go through each stop
-    if (!reduced) { const local = Math.max(0, Math.min(1, y / st - i)); imgs[i].style.transform = `scale(${(1.02 + local * 0.07).toFixed(4)})`; }
+    if (!reduced) { const local = Math.max(0, Math.min(1, y / st - i)); imgs[i].style.transform = `scale(${(1.02 + local * 0.05).toFixed(4)})`; }
   };
   const queue = () => { if (!raf) raf = requestAnimationFrame(update); };
   addEventListener('scroll', queue, { passive: true }); addEventListener('resize', queue); addEventListener('hashchange', () => setTimeout(queue, 400));
