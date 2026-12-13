@@ -58,6 +58,49 @@ function leaveAuth() {
   document.documentElement.classList.add('just-in'); setTimeout(() => document.documentElement.classList.remove('just-in'), 2600);
   authLeaving = new Promise(r => setTimeout(r, 520)).then(() => { authLeaving = null; });
 }
+// A correct password unlocks: the barbell mark locks together (Iron Lock), then the card turns over to show
+// the member's own Fitness ID before the app opens. A wrong password shakes the card. Still for reduced motion.
+const stillMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function shakeAuth() {
+  const card = document.querySelector('.auth-card'); if (!card) return; card.classList.remove('busy');
+  const pw = card.querySelector('input[name=password]'); if (pw) { pw.focus(); pw.select(); }
+  if (stillMotion()) return;
+  card.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-11px)' }, { transform: 'translateX(9px)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(-2px)' }, { transform: 'translateX(0)' }], { duration: 440, easing: 'ease-out' });
+}
+async function memberFor(user) {
+  try {
+    const { data: p } = await supabase.from('profiles').select('member_id,full_name').eq('id', user.id).maybeSingle();
+    if (!p || !p.member_id) return { name: p?.full_name };
+    const { data: m } = await supabase.from('members').select('name,member_code,plan,expiry_date').eq('id', p.member_id).maybeSingle();
+    return m ? { name: m.name, code: m.member_code, plan: m.plan, expiry: m.expiry_date } : { name: p.full_name };
+  } catch { return {}; }
+}
+async function unlockAuth(user) {
+  const card = document.querySelector('.auth-card');
+  if (!card || stillMotion()) { leaveAuth(); return wait(520); }
+  card.classList.remove('busy');
+  const reel = document.getElementById('authReel'); if (reel && !reel.hidden) playLogo(reel, 'card');   // Iron Lock: the halves slide in and lock
+  // let the lock play (about 0.6 s) while the card details load; never wait more than 0.9 s for them
+  const [who] = await Promise.all([Promise.race([memberFor(user), wait(900).then(() => ({}))]), wait(600)]);
+  const meta = user.user_metadata || {};
+  const name = who.name || meta.full_name || (user.email || '').split('@')[0];
+  const first = String(name).trim().split(/\s+/)[0];
+  const active = who.expiry && who.expiry >= today();
+  const face = document.createElement('div'); face.className = 'auth-id'; face.setAttribute('role', 'status');
+  face.innerHTML = `<div class="aid-card"><div class="aid-top">${MARK}${active ? '<i>Active</i>' : ''}</div>
+    ${who.code ? `<b class="aid-code">${esc(who.code)}</b>` : ''}<span class="aid-name">${esc(name)}</span>
+    ${who.plan ? `<div class="aid-row"><div><small>Plan</small>${esc(who.plan)}</div>${who.expiry ? `<div><small>Valid till</small>${esc(fmtDate(who.expiry))}</div>` : ''}</div>` : ''}</div>
+    <p class="aid-hi">Welcome back, ${esc(first)}</p><p class="aid-sub">Opening your JARIN app</p>`;
+  const p3 = 'perspective(1100px) ';
+  await card.animate([{ transform: p3 + 'rotateY(0deg)' }, { transform: p3 + 'rotateY(90deg)' }], { duration: 260, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' }).finished;
+  card.appendChild(face); card.classList.add('flipped');
+  await card.animate([{ transform: p3 + 'rotateY(-90deg)' }, { transform: p3 + 'rotateY(0deg)' }], { duration: 460, easing: 'cubic-bezier(.2,.9,.3,1.12)', fill: 'forwards' }).finished;
+  face.classList.add('shine');
+  await wait(700);
+  card.getAnimations().forEach(a => { if (a instanceof CSSAnimation) return; a.cancel(); });
+  leaveAuth(); return wait(520);
+}
 function authCard(inner) {
   document.body.classList.add('authpage');
   setTimeout(mountAuthReel, 0);
@@ -305,7 +348,15 @@ document.addEventListener('submit', async e => {
       } else if (f.dataset.mode === 'forgot') {
         const { error } = await supabase.auth.resetPasswordForEmail(v.email, { redirectTo: location.origin + '/member.html' }); if (error) throw error;
         msg.innerHTML = `<div class="ok">If ${esc(v.email)} has a login, a reset link is on its way.</div>`;
-      } else { const { error } = await supabase.auth.signInWithPassword({ email: v.email, password: v.password }); if (error) throw error; leaveAuth(); }
+      } else {
+        // Hold the app back until the unlock has played (the sign-in event fires before this call returns).
+        let release; const gate = new Promise(r => { release = r; }); authLeaving = gate;
+        try {
+          const { data, error } = await supabase.auth.signInWithPassword({ email: v.email, password: v.password });
+          if (error) { shakeAuth(); throw error; }
+          await unlockAuth(data.user);
+        } finally { release(); if (authLeaving === gate) authLeaving = null; }
+      }
     }
     if (f.id === 'linkForm') {
       const { data, error } = await supabase.rpc('link_my_membership', { p_code: v.code.trim() }); if (error) throw error;

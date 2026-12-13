@@ -37,7 +37,7 @@ export const DEFAULT_CONTENT = {
   hours: { open: '06:00', close: '22:30', closed: [], note: '' },
   photo_reel: { seconds: 6, sites: { website: true, member: true, dashboard: true }, photos: ['exterior-dusk', 'in-hall', 'in-entry', 'in-above', 'in-turf', 'in-cardio', 'in-strength', 'exterior-high', 'floor-wide', 'cardio-window', 'exterior-front', 'stairs', 'exterior', 'rack-row', 'dumbbell-row', 'machine-row', 'turf', 'treadmill', 'elliptical', 'stairmill', 'spin-bikes', 'functional-trainer', 'kettlebells', 'battle-ropes', 'top-reception', 'top-cardio', 'top-machines', 'top-freeweights', 'top-changing', 'top-hiit', 'top-amenities', 'floor', 'strength', 'functional', 'cardio', 'machines', 'mobility', 'reception', 'lockers', 'washroom', 'physio', 'recovery', 'wall-strength', 'wall-overview', 'wall-entrance', 'wall-reception', 'exterior-blue', 'exterior-night', 'tour-entrance-night', 'tour-entrance-elevated', 'tour-stairs', 'tour-reception', 'tour-cardio', 'tour-strength-top', 'tour-strength', 'tour-hiit', 'tour-physio', 'tour-bar'].map(id => ({ id, enabled: true })) },
   logo_reel: {
-    screens: { website: { on: true, clip: 'all', seconds: 15 }, employee: { on: true, clip: 'iron-lock', seconds: 10 }, member: { on: true, clip: 'rep-pulse', seconds: 8 } },
+    screens: { website: { on: true, clip: 'all', seconds: 4 }, employee: { on: true, clip: 'iron-lock', seconds: 3 }, member: { on: true, clip: 'rep-pulse', seconds: 3 } },
     dashboard: true, videos: [{ id: 'ember-aura', name: 'Ember Aura', enabled: true }, { id: 'iron-lock', name: 'Iron Lock', enabled: true }, { id: 'rep-pulse', name: 'Rep Pulse', enabled: true }] },
 };
 // AI-made photos of the studio (facilities only, no people), in public/photos as <id>.webp and <id>-sm.webp.
@@ -63,7 +63,7 @@ export function introFor(rc, key) {
   const legacy = key === 'website' && rc && !rc.screens ? { on: rc.loader !== false, seconds: rc.loaderSeconds } : {};
   const c = { ...d, ...legacy, ...s };
   if (c.clip !== 'all' && !LOGO_VIDEOS[c.clip]) c.clip = 'all';
-  c.seconds = Math.min(60, Math.max(2, Number(c.seconds) || d.seconds));
+  c.seconds = Math.min(4, Math.max(2, Number(c.seconds) || d.seconds));   // first-time visitors wait 4 seconds at most
   return c;
 }
 // Workout plan levels and their usual prices (a trainer can change the price on each plan).

@@ -558,3 +558,21 @@ a{color:#D9A273}
 .mp-prows s{color:var(--muted,#A89E93);margin-right:4px} .mp-prows b{font:700 15px/1.2 inherit;color:#fff;letter-spacing:0}
 .wp-claim{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 12px;padding:14px 16px;border-radius:14px;border:1px solid var(--acc,var(--accent));background:color-mix(in srgb,var(--acc,#F27A24) 10%,transparent)}
 .wp-claim b{display:block} .wp-claim .meta{display:block}
+
+/* ===== v22: sign-in unlock: the card turns over to the member's Fitness ID ===== */
+.auth-card{position:relative}
+.auth-card.flipped>:not(.auth-id){visibility:hidden}
+.auth-id{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:28px;text-align:center}
+.aid-card{position:relative;overflow:hidden;width:min(300px,100%);aspect-ratio:1.586;box-sizing:border-box;border-radius:16px;padding:16px 18px;text-align:left;display:flex;flex-direction:column;color:#1A0F07;
+  background:linear-gradient(125deg,#F7CBA8,#E8A272 38%,#C27A48 72%,#8E4E2B);box-shadow:0 24px 50px -24px rgba(0,0,0,.9)}
+.aid-top{display:flex;justify-content:space-between;align-items:center}
+.aid-top .mark{width:30px;height:auto}.aid-top .mark .m1{fill:#1A0F07}.aid-top .mark .m2{fill:#3A2014}
+.aid-top i{font:700 10px/1 Inter,sans-serif;font-style:normal;background:rgba(26,15,7,.85);color:#8BD649;border-radius:8px;padding:4px 8px}
+.aid-code{display:block;margin-top:auto;font:700 19px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em}
+.aid-name{display:block;margin-top:5px;font:800 15px/1.15 Outfit,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.aid-row{display:flex;gap:18px;margin-top:9px;font:600 11.5px/1.2 Inter,sans-serif}
+.aid-row small{display:block;font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.7;margin-bottom:2px}
+.aid-card::after{content:"";position:absolute;inset:-30%;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.5) 50%,transparent 62%);transform:translateX(-70%);pointer-events:none}
+.auth-id.shine .aid-card::after{transition:transform .9s cubic-bezier(.4,0,.2,1);transform:translateX(70%)}
+.aid-hi{margin:4px 0 0;font:700 22px/1.2 Outfit,sans-serif;color:#F4EBE2}
+.aid-sub{margin:0;font-size:13px;color:rgba(244,235,226,.65)}

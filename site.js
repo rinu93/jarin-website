@@ -8,7 +8,7 @@ import { mountChat, openChat } from './chat.js';
 import { marquee as marqueeFx, scrollFx, pointerFx } from './fx.js';
 import { createBackdrop } from './photos.js';
 import { floorSection, mountFloor } from './floorplan.js';
-import { flashlight, pour } from './effects.js';
+import { flashlight, reveal, revealSync } from './effects.js';
 import { careersSection, mountCareers, loadJobs, jobsSummary } from './careers.js';
 import { spotsSection, busySection, mountExtras, barbellButton } from './extras.js';
 import { photoBand, faqSection, mountMotion } from './motion.js';
@@ -242,42 +242,81 @@ const training = () => `<section id="training"><div class="wrap">
     <div class="hc-body">${s.photo ? '' : `<span class="hc-ic">${icon(s.icon)}</span>`}<h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></div></article>`).join('')}</div>
 </div></section>`;
 
-// App page: the JARIN Fitness app, our own member app (replaces the Cult app).
-function phone() {
-  const on = [1, 2, 4, 5, 7, 8, 9, 11, 12, 14, 15, 16, 18, 19, 21, 22, 23, 25, 26];
-  return `<div class="phone-wrap" aria-hidden="true"><div class="phone"><div class="notch"></div><div class="screen">
-    <div class="ph-hi">${MARK}Hi, Anjali</div>
+// App page: the JARIN Fitness app, our own member app. The phone holds in place while the visitor
+// scrolls past each feature, and its screen scrolls to that part of the app. Sample member, not real data.
+const SCREENS = [
+  // 0 Fitness ID card
+  () => `<div class="ph-hi">${MARK}Hi, Anjali</div>
     <div class="card"><div class="card-top">${MARK}<i>Active</i></div><b>JFS-0042</b><span>Anjali Menon</span><div class="row"><div><small>PLAN</small>Annual</div><div><small>VALID TILL</small>28 Feb</div></div></div>
-    <div class="ph-stats"><div><b>4/6</b><small>exercises done today</small></div><div><b style="color:var(--n-teal,#3FC1B4)">−4.2</b><small>kg since joining</small></div></div>
-    <div class="ph-cal">${Array.from({ length: 28 }, (_, i) => `<span class="${on.includes(i + 1) ? 'on' : ''}">${i + 1}</span>`).join('')}</div>
-    <div class="ph-offer">🏆 <b>Level 4 · Grinder</b> · 1,240 XP</div>
-  </div></div></div>`;
-}
-const APP_FEATURES = [
-  ['strength', 'Workout plans', 'Plans written by our trainers. Tick each exercise on the floor and watch the body figure light up.'],
-  ['nutrition', 'Food and calories', 'Log meals from a South Indian food list and see calories and protein against your own targets.'],
-  ['moon', 'Sleep and recovery', 'Sleep, water and steps, plus which muscles are rested and ready to train today.'],
-  ['chart', 'Progress', 'Weight trend, your visit calendar and this week against the same point last week.'],
-  ['trophy', 'Levels and the board', 'Earn XP for showing up and training. Eight levels, each unlocking a new wallpaper.'],
-  ['member', 'Fitness ID card', 'Your digital membership card, renewal date, invoices and offers made just for you.'],
+    <div class="sc-row"><span>Renews in</span><b>74 days</b></div><div class="sc-bar"><i style="--v:.8"></i></div>
+    <div class="ph-cal">${Array.from({ length: 28 }, (_, i) => `<span class="${[1, 2, 4, 5, 7, 8, 9, 11, 12, 14, 15, 16, 18, 19, 21, 22, 23, 25, 26].includes(i + 1) ? 'on' : ''}">${i + 1}</span>`).join('')}</div>`,
+  // 1 today's workout
+  () => `<p class="sc-h">Today<small>Push day · week 2</small></p>
+    <div class="sc-ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34"/><circle class="v" cx="40" cy="40" r="34" pathLength="100" style="--v:67"/></svg><b>4<small>/6</small></b><span>exercises done</span></div>
+    <ul class="sc-ex">${[['Bench press', '4 × 8'], ['Incline dumbbell press', '3 × 10'], ['Shoulder press', '3 × 10'], ['Lateral raise', '3 × 15'], ['Triceps pushdown', '3 × 12'], ['Dips', '3 × max']].map(([n, r], i) => `<li class="${i < 4 ? 'done' : ''}" style="--i:${i}"><i></i><span>${n}</span><small>${r}</small></li>`).join('')}</ul>`,
+  // 2 food and calories
+  () => `<p class="sc-h">Food<small>Today</small></p>
+    <div class="sc-ring kcal"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34"/><circle class="v" cx="40" cy="40" r="34" pathLength="100" style="--v:65"/></svg><b>660</b><span>kcal left of 1,900</span></div>
+    <div class="sc-mac">${[['Protein', '82 of 110 g', .75, 'var(--n-teal,#3FC1B4)'], ['Carbs', '160 of 230 g', .7, 'var(--n-amber,#F2B544)'], ['Fat', '38 of 60 g', .63, 'var(--n-sky,#3A8FD9)']].map(([n, v, f, c]) => `<div><span>${n}<small>${v}</small></span><div class="sc-bar"><i style="--v:${f};background:${c}"></i></div></div>`).join('')}</div>
+    <ul class="sc-meals"><li><span>Idli and sambar</span><b>320</b></li><li><span>Chicken curry and rice</span><b>610</b></li><li><span>Banana and peanuts</span><b>310</b></li></ul>`,
+  // 3 sleep and recovery
+  () => `<p class="sc-h">Recovery<small>Ready to train</small></p>
+    <div class="sc-tile"><span>Sleep last night</span><b>7 h 20 m</b><div class="sc-bar"><i style="--v:.92;background:var(--n-violet,#7A5CF0)"></i></div></div>
+    <div class="sc-tile"><span>Water</span><b>6 of 8 glasses</b><div class="sc-glass">${Array.from({ length: 8 }, (_, i) => `<i class="${i < 6 ? 'on' : ''}" style="--i:${i}"></i>`).join('')}</div></div>
+    <div class="sc-tile"><span>Muscles</span><div class="sc-chips"><em class="ok">Legs ready</em><em class="ok">Back ready</em><em>Chest 30 h</em><em>Shoulders 30 h</em></div></div>`,
+  // 4 progress
+  () => `<p class="sc-h">Progress<small>Last 90 days</small></p>
+    <div class="sc-tile"><span>Weight</span><b style="color:var(--n-teal,#3FC1B4)">−4.2 kg</b><svg class="sc-line" viewBox="0 0 200 70" preserveAspectRatio="none"><path pathLength="100" d="M0 12 L22 15 L44 14 L66 24 L88 27 L110 33 L132 38 L154 44 L176 52 L200 56"/></svg></div>
+    <div class="sc-tile"><span>Workouts</span><div class="sc-wk"><div><i style="--v:.75"></i><small>This week · 3</small></div><div><i style="--v:.5" class="last"></i><small>By this day last week · 2</small></div></div></div>`,
+  // 5 levels and the board
+  () => `<p class="sc-h">Community<small>Last 30 days</small></p>
+    <div class="sc-lvl"><b>Level 4</b><span>Grinder · 1,240 XP</span><div class="sc-bar"><i style="--v:.62"></i></div><small>360 XP to Level 5</small></div>
+    <ol class="sc-board"><li><span>1</span>JARIN member<b>2,980</b></li><li><span>2</span>JARIN member<b>2,410</b></li><li><span>3</span>JARIN member<b>2,050</b></li><li class="me"><span>6</span>You<b>1,240</b></li></ol>`,
 ];
-const appPage = () => `<section class="digital" id="digital"><div class="wrap">
-  <div class="dg">
-    ${phone()}
-    <div>
+const phone = () => `<div class="tour-phone" aria-hidden="true"><div class="phone"><div class="notch"></div><div class="screen"><div class="scr-track">${SCREENS.map((f, i) => `<div class="scr${i === 0 ? ' on' : ''}" data-s="${i}">${f()}</div>`).join('')}</div>
+  <div class="sc-nav">${['Card', 'Train', 'Food', 'Rest', 'Stats', 'Levels'].map((t, i) => `<span${i === 0 ? ' class="on"' : ''}>${t}</span>`).join('')}</div></div></div></div>`;
+// [icon, title, text, phone screen]
+const APP_FEATURES = [
+  ['member', 'Fitness ID card', 'Your digital membership card, with your renewal date, visit calendar, invoices and offers made just for you.', 0],
+  ['strength', 'Workout plans', 'Plans written by our trainers. Tick each exercise on the floor and watch your day fill up.', 1],
+  ['nutrition', 'Food and calories', 'Log meals from a South Indian food list and see calories and protein against your own targets.', 2],
+  ['moon', 'Sleep and recovery', 'Sleep, water and steps, plus which muscles are rested and ready to train today.', 3],
+  ['chart', 'Progress', 'Your weight trend, and this week’s training against the same point last week.', 4],
+  ['trophy', 'Levels and the board', 'Earn XP for showing up and training. Eight levels, each unlocking a new wallpaper.', 5],
+];
+const appPage = () => `<section class="digital app-tour" id="digital"><div class="wrap"><div class="tour">
+    <div class="tour-intro">
       ${plates}
       <h2>The JARIN Fitness app</h2>
       <p class="lede">Free for every JARIN member. Your training, food and progress in one place, built around our floor and our trainers.</p>
       <ul class="app-avail"><li>${icon('check')}Works on any phone or computer today</li><li>${icon('app')}Android and iPhone apps coming soon</li></ul>
       <div class="cta"><a class="btn btn-cu btn-sm" href="/member">${icon('member')}Open the JARIN app</a><a class="btn btn-line btn-sm" href="#trial">Book a trial day</a></div>
     </div>
+  ${phone()}
+  <div class="tour-steps">
+    <div id="features" class="tour-feats">${APP_FEATURES.map(([ic, t, d, sc]) => `<article class="tour-step" data-s="${sc}"><span class="hc-ic">${icon(ic)}</span><h3>${esc(t)}</h3><p>${esc(d)}</p></article>`).join('')}</div>
+    ${perkPlans().length ? `<p class="note">On the ${esc(perkPlans().join(' or ').toLowerCase())} plan, pick one workout plan from our trainers and unlock it free, every year.</p>` : ''}
   </div>
-</div></section>
-<section id="features"><div class="wrap">
-  <div class="sec-top"><div>${plates}<h2>What's inside</h2></div><p class="lede">Everything a member needs between the front desk and the last rep.</p></div>
-  <div class="train-list feats">${APP_FEATURES.map(([ic, t, d]) => `<article class="hc glass feat"><div class="hc-body"><span class="hc-ic">${icon(ic)}</span><h3>${esc(t)}</h3><p>${esc(d)}</p></div></article>`).join('')}</div>
-  ${perkPlans().length ? `<p class="note">On the ${esc(perkPlans().join(' or ').toLowerCase())} plan, pick one workout plan from our trainers and unlock it free, every year.</p>` : ''}
-</div></section>`;
+</div></div></section>`;
+// The phone shows the screen of the step nearest the middle of the window.
+function mountAppTour() {
+  const tour = document.querySelector('.tour'); if (!tour) return;
+  const steps = [...tour.querySelectorAll('.tour-step')], track = tour.querySelector('.scr-track'), scr = [...tour.querySelectorAll('.scr')];
+  let cur = 0, raf = 0;
+  const update = () => {
+    raf = 0; if (!tour.offsetParent) return;
+    const mid = innerHeight * 0.55; let best = steps[0], bd = Infinity;
+    steps.forEach(s => { const r = s.getBoundingClientRect(); const d = Math.abs(r.top + Math.min(r.height, 160) / 2 - mid); if (d < bd) { bd = d; best = s; } });
+    steps.forEach(s => s.classList.toggle('on', s === best));
+    const i = +best.dataset.s; if (i === cur) return; cur = i;
+    track.style.transform = `translateY(${-i * 100 / SCREENS.length}%)`;
+    scr.forEach((el, k) => el.classList.toggle('on', k === i));
+    tour.querySelectorAll('.sc-nav span').forEach((el, k) => el.classList.toggle('on', k === i));
+  };
+  const queue = () => { if (!raf) raf = requestAnimationFrame(update); };
+  addEventListener('scroll', queue, { passive: true }); addEventListener('resize', queue); addEventListener('hashchange', () => setTimeout(queue, 400));
+  update();
+}
 
 const extras = () => `<section id="extras"><div class="wrap">
   <div class="sec-top"><div>${plates}<h2>Go further</h2></div><p class="lede">Shakes, gear and everything you need on the floor. Ask at the front desk.</p></div>
@@ -326,14 +365,14 @@ const footer = () => `<footer><div class="wrap">
 showLoader();
 document.getElementById('app').innerHTML = header() + '<main>'
   + pg('home', hero() + health() + marquee())
-  + pg('studio', training() + photoBand('tour-strength', 'The strength floor, upstairs', '12% 50%') + amenities() + photoBand('tour-hiit', 'HIIT turf and functional kit') + equipment() + spotsSection(plates) + extras())
+  + pg('studio', equipment() + training() + amenities() + spotsSection(plates) + extras())
   + pg('app', appPage())
   + pg('visit', join() + offers() + trial() + photoBand('tour-entrance-elevated', 'Find the lit steps on Main Road') + visit() + faqSection(C, SITE, rupees, plates) + busySection(plates) + careersSection(plates) + terms())
   + '</main>' + footer() + dock();
 const backdrop = createBackdrop('website');
 backdrop.setConfig(C);
 mountChat();
-marqueeFx(); scrollFx(); pointerFx(); mountFloor(); flashlight(); pour(); mountCareers({ phone: SITE.phone }); mountMotion(); mountExtras({ supabase, configured, money: rupees });
+marqueeFx(); scrollFx(); pointerFx(); mountFloor(); mountAppTour(); flashlight(); mountCareers({ phone: SITE.phone }); mountMotion(); mountExtras({ supabase, configured }); reveal();
 document.addEventListener('jfs:jobs', () => { const el = document.getElementById('hireChip'); if (el) el.outerHTML = hireChip(); SITE.jobs = jobsSummary(); });
 SITE.jobs = jobsSummary();
 loadJobs().catch(() => {});
@@ -349,7 +388,6 @@ addEventListener('scroll', onScroll, { passive: true }); onScroll();
 /* router: #home, #studio, #app, #visit, and older links such as #membership, #plans or #trial */
 let page = null, turn = 0;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const ease = 'cubic-bezier(.16,1,.3,1)';
 function placeLens(animate = true) {
   const a = document.querySelector(`#dock a[data-page="${page}"]`); const lens = document.querySelector('.dock-lens'); if (!a || !lens) return;
   if (!animate) lens.style.transition = 'none';
@@ -407,9 +445,8 @@ function setPage(id, first, after) {
     inn.classList.add('on');
     if (!first && !reduceMotion) {
       inn.animate([{ opacity: 0, transform: `translateX(${dir * 6}vw)` }, { opacity: 1, transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' });
-      [...inn.children].slice(0, 4).forEach((el, k) => el.animate([{ opacity: 0, transform: `translateX(${dir * 28}px)` }, { opacity: 1, transform: 'none' }], { duration: 700, delay: 40 + k * 70, easing: ease, fill: 'backwards' }));
     }
-    pointerFx();
+    pointerFx(); requestAnimationFrame(revealSync);
     if (after) requestAnimationFrame(after);
   };
   if (out && !first && !reduceMotion && out.classList.contains('on')) pageSlide(run, swap, out, dir);

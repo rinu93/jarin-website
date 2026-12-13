@@ -1,5 +1,4 @@
 // Small website touches, each tied to something a visitor does or needs to know:
-// - plan prices count up once when the Membership plans first come into view
 // - a glass shine runs across cards and outline buttons on hover or tap (CSS only, see site.css)
 // - the gym photo behind the page drifts slightly slower than the page as you scroll
 // - "What's on the floor": tap a glowing dot on the photo to see the machine's name
@@ -64,29 +63,6 @@ function mountBusy(supabase) {
     const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); draw(todayDow); } }, { threshold: 0.35 });
     io.observe(bars);
   });
-}
-
-/* ---------- Plan prices count up ---------- */
-function mountCountUp(money) {
-  if (reduced) return;
-  let done = false;
-  const io = new IntersectionObserver(es => {
-    if (done || !es.some(x => x.isIntersecting)) return; done = true; io.disconnect();
-    const prices = [...document.querySelectorAll('.plan .price')];
-    prices.forEach((el, k) => {
-      const node = [...el.childNodes].find(n => n.nodeType === 3 && /\d/.test(n.textContent)); if (!node) return;
-      const final = node.textContent, target = Number(final.replace(/[^\d]/g, '')); if (!target) return;
-      const t0 = performance.now() + k * 120, dur = 900;
-      const step = t => { const p = Math.min(1, Math.max(0, (t - t0) / dur)); const e = 1 - Math.pow(1 - p, 3);
-        node.textContent = p < 1 ? money(Math.round(target * e / 10) * 10) : final; if (p < 1) requestAnimationFrame(step); };
-      requestAnimationFrame(step);
-    });
-    // the "Most chosen" tag drops onto its card once the numbers settle
-    const tag = document.querySelector('.plan.pop .tag');
-    if (tag) tag.animate([{ opacity: 0, transform: 'translateY(-16px) scale(.85)' }, { opacity: 1, transform: 'translateY(2px) scale(1.04)', offset: .7 }, { opacity: 1, transform: 'none' }],
-      { duration: 650, delay: 900 + prices.length * 120, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
-  }, { threshold: 0.3 });
-  const grid = document.querySelector('.plan-grid'); if (grid) io.observe(grid);
 }
 
 /* ---------- Photo drift ---------- */
@@ -159,7 +135,7 @@ export function barbellButton(btn) {
   };
 }
 
-export function mountExtras({ supabase, configured, money }) {
-  mountCountUp(money); mountDrift(); mountSpots(); mountPull();
+export function mountExtras({ supabase, configured }) {
+  mountDrift(); mountSpots(); mountPull();
   if (configured) mountBusy(supabase);
 }

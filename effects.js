@@ -1,10 +1,11 @@
 // Two page effects for the website:
-//  • Flashlight (Home): the page sits in shadow and a soft warm beam follows the cursor, lighting
-//    up the JARIN building and the gym behind the glass. Mouse and trackpad only; touch screens and
-//    reduced-motion get the normal, fully lit page.
-//  • Pour (every page): as you scroll, each block pours into place: it fills downward from the
-//    top edge like liquid filling a glass, settling with a slight stretch.
-// Both only move layers (transform, opacity, clip) so they stay smooth on phones.
+//  • Flashlight (Home): a soft warm beam follows the cursor over the JARIN building and the gym behind
+//    the glass. It stays off the headline and the text column, so the first look is fully lit.
+//    Mouse and trackpad only; touch screens and reduced motion get the normal page.
+//  • Reveal (every page): the site's one scroll-in style. Blocks below the fold fade and rise into
+//    place the first time they come into view; cards in a set follow one another. Content is visible
+//    by default: only blocks that are still out of view are held back, and only while this script runs.
+// Both only move layers (transform, opacity) so they stay smooth on phones.
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
@@ -13,15 +14,14 @@ const CSS = `
   will-change:transform;contain:strict;
   background:radial-gradient(circle 260px at 50% 50%,rgba(255,224,188,.12) 0,rgba(255,214,170,.05) 70px,rgba(255,214,170,0) 220px)}
 html[data-page=home].torch-on .torch{opacity:1}
-html.pour .pour-me{opacity:0;clip-path:inset(0 0 100% 0 round 28px);transform:translateY(-26px) scaleY(1.04);transform-origin:top center}
-html.pour .pour-me.poured{opacity:1;clip-path:inset(0 0 0 0 round 0);transform:none;
-  transition:clip-path 1.05s cubic-bezier(.65,0,.25,1) var(--pd,0s),transform 1.25s cubic-bezier(.22,1.25,.36,1) var(--pd,0s),opacity .45s ease var(--pd,0s)}
-html.pour .pour-me.poured.settled{clip-path:none}
+html.rv-on .rv:not(.in){opacity:0;transform:translateY(18px)}
+html.rv-on .rv.in{transition:opacity .55s ease var(--rd,0s),transform .7s cubic-bezier(.16,1,.3,1) var(--rd,0s)}
+html.rv-on .rv.in.now{transition:none}
 `;
 
 export function flashlight() {
   if (reduced || !finePointer) return;
-  const st = document.createElement('style'); st.textContent = CSS.split('html.pour')[0]; document.head.appendChild(st);
+  const st = document.createElement('style'); st.textContent = CSS.split('html.rv-on')[0]; document.head.appendChild(st);
   const el = document.createElement('div'); el.className = 'torch'; el.setAttribute('aria-hidden', 'true'); document.body.appendChild(el);
   let x = innerWidth * 0.7, y = innerHeight * 0.4, tx = x, ty = y, raf = 0, idle = 0;
   el.style.transform = `translate3d(${x}px,${y}px,0)`;
@@ -34,7 +34,10 @@ export function flashlight() {
     if (e.pointerType !== 'mouse') return;
     tx = e.clientX; ty = e.clientY;
     // only while the Home hero is on screen, so reading further down stays fully lit
-    const on = document.documentElement.dataset.page === 'home' && scrollY < innerHeight * 0.8;
+    // ...and never over the headline: the torch lights the building, to the right of the text column
+    const copy = document.querySelector('.hero-copy'); const r = copy && copy.getBoundingClientRect();
+    const onText = r && e.clientX < r.right + 60 && e.clientY > r.top - 40 && e.clientY < r.bottom + 40;
+    const on = document.documentElement.dataset.page === 'home' && scrollY < innerHeight * 0.8 && !onText;
     document.documentElement.classList.toggle('torch-on', on);
     clearTimeout(idle); idle = setTimeout(() => document.documentElement.classList.remove('torch-on'), 6000);
     if (!raf) raf = requestAnimationFrame(step);
@@ -43,36 +46,32 @@ export function flashlight() {
   document.documentElement.addEventListener('mouseleave', () => document.documentElement.classList.remove('torch-on'));
 }
 
-let ready = false, pending = [], tick = 0;
-function check() {
-  tick = 0; if (!pending.length) return; const lim = innerHeight * 0.9;
-  pending = pending.filter(t => {
-    if (!t.isConnected) return false;
-    const r = t.getBoundingClientRect();
-    if (r.width === 0 && r.height === 0) return true;          // on a page that isn't showing
-    if (r.top < lim && r.bottom > 0 || r.bottom <= 0) {           // in view, or already scrolled past
-      t.classList.add('poured');
-      setTimeout(() => t.classList.add('settled'), 1400 + parseFloat(t.style.getPropertyValue('--pd') || 0) * 1000);
-      return false;
-    }
-    return true;
-  });
-}
-const queue = () => { if (!tick) tick = requestAnimationFrame(check); };
-export function pour() {
-  if (reduced) return;
-  if (!ready) {
-    ready = true;
-    const st = document.createElement('style'); st.textContent = 'html.pour' + CSS.split('html.pour').slice(1).join('html.pour'); document.head.appendChild(st);
-    document.documentElement.classList.add('pour');
-    addEventListener('scroll', queue, { passive: true }); addEventListener('resize', queue);
-    addEventListener('hashchange', () => { setTimeout(queue, 60); setTimeout(queue, 500); setTimeout(queue, 1000); });
+// Sets of cards: each card reveals on its own, a little after the one before it.
+const GROUPS = '.train-list, .ex-grid, .amen, .faq, .jsteps, .facts';
+// The sticky walk-through and the App page tour have their own motion.
+const BLOCKS = '.pg section:not(.hero):not(.walk):not(.app-tour) .wrap > *, footer .wrap > *';
+let io = null;
+const finish = el => setTimeout(() => el.classList.remove('rv', 'in', 'now'), 1300 + parseFloat(el.style.getPropertyValue('--rd') || 0) * 1000);
+const shown = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.top < innerHeight && r.bottom > 0; };
+export function reveal() {
+  if (reduced || !('IntersectionObserver' in window)) return;
+  if (!io) {
+    const st = document.createElement('style'); st.textContent = 'html.rv-on' + CSS.split('html.rv-on').slice(1).join('html.rv-on'); document.head.appendChild(st);
+    io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); e.target.classList.add('in'); finish(e.target); }), { rootMargin: '0px 0px -8% 0px' });
   }
-  // everything below the Home hero, on every page; blocks in a row pour one after another
-  document.querySelectorAll('.pg section:not(.hero) .wrap > *:not(.pour-me), .pg .mq:not(.pour-me), footer .wrap > *:not(.pour-me)').forEach(el => {
-    const sib = [...el.parentElement.children].filter(c => c.classList.contains('pour-me') || c === el);
-    el.style.setProperty('--pd', Math.min(0.45, sib.indexOf(el) * 0.12) + 's');
-    el.classList.add('pour-me'); pending.push(el);
+  const targets = [];
+  document.querySelectorAll(BLOCKS).forEach(el => {
+    if (el.matches(GROUPS)) [...el.children].forEach((c, i) => { c.style.setProperty('--rd', Math.min(i, 6) * 0.07 + 's'); targets.push(c); });
+    else targets.push(el);
   });
-  queue();
+  targets.forEach(el => {
+    if (el.classList.contains('rv')) return;
+    if (shown(el)) return;                           // already on screen: leave it visible, no animation
+    el.classList.add('rv'); io.observe(el);
+  });
+  document.documentElement.classList.add('rv-on');
+}
+// After a page change: whatever is on screen right away just appears; the page transition is its motion.
+export function revealSync() {
+  document.querySelectorAll('.pg.on .rv:not(.in)').forEach(el => { if (shown(el)) { io && io.unobserve(el); el.classList.add('in', 'now'); finish(el); } });
 }

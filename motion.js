@@ -1,5 +1,5 @@
-// Three calm motions: photo bands with parallax, cards that arrive one after another,
-// and questions that open and close smoothly. All of them stay still when the visitor
+// Two calm motions: photo bands with parallax, and questions that open and close smoothly.
+// (Cards arriving on scroll is handled by the one reveal style in effects.js.) All of them stay still when the visitor
 // has asked their phone or computer for less motion.
 import { GYM_PHOTOS } from './content.js';
 
@@ -35,14 +35,6 @@ export function faqSection(C, SITE, rupees, plates) {
 }
 
 export function mountMotion() {
-  /* 2. Stagger: when a group of cards scrolls into view, they arrive one after another. */
-  const groups = document.querySelectorAll('.plan-grid, .train-list, .ex-grid, .dig-list');
-  groups.forEach(g => [...g.children].forEach((c, i) => c.style.setProperty('--i', i)));
-  if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.18, rootMargin: '0px 0px -6% 0px' });
-    groups.forEach(g => { g.classList.add('stag'); io.observe(g); });
-  }
-
   /* 3. Smooth open and close where the browser can't animate to the answer's height on its own. */
   if (CSS.supports('interpolate-size', 'allow-keywords')) return;
   document.querySelectorAll('details.qa').forEach(d => {

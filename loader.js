@@ -1,6 +1,6 @@
 // Intro screen: plays the owner's chosen JARIN logo animation the first time a screen opens in a
-// browser tab (website, Employee login, Member login), for the length the owner set, then dissolves
-// through frosted glass into the page. Settings: Employee Dashboard → Themes → Logo animations.
+// browser tab (website, Employee login, Member login), for the length the owner set (4 seconds at most),
+// then dissolves through frosted glass into the page. Skip, a tap anywhere or Esc ends it at once. Settings: Employee Dashboard → Themes → Logo animations.
 // Shared by the website, the Member portal and the Employee Dashboard. Keep copies in sync.
 import { DEFAULT_CONTENT, introFor } from './content.js';
 import { supabase, configured } from './supabase.js';
@@ -34,6 +34,11 @@ const CSS = `html.jl-on,html.jl-on body{overflow:hidden}
 .jl.glass .jl-wp{opacity:0;transition:opacity .7s ease}
 .jl.glass .jl-shade{opacity:0;transition:opacity .7s ease}
 .jl.out{background:rgba(5,5,5,0);-webkit-backdrop-filter:blur(0) saturate(1);backdrop-filter:blur(0) saturate(1);opacity:0}
+.jl-skip{position:absolute;z-index:4;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));font:600 14px/1 Inter,system-ui,sans-serif;color:#F4EBE2;
+  background:rgba(14,11,9,.55);border:1px solid rgba(244,235,226,.28);border-radius:999px;padding:11px 18px;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:background .2s,border-color .2s}
+.jl-skip:hover{background:rgba(14,11,9,.8);border-color:rgba(244,235,226,.5)}
+.jl-skip:focus-visible{outline:2px solid #F2B544;outline-offset:3px}
+.jl.glass .jl-skip,.jl.out .jl-skip{opacity:0;pointer-events:none;transition:opacity .2s}
 @media (prefers-reduced-motion: reduce){.jl,.jl-card,.jl-wp,.jl::after{transition-duration:.01s!important;animation:none!important}}`;
 
 const readCache = () => { try { return JSON.parse(localStorage.getItem(CACHE) || 'null'); } catch { return null; } };
@@ -50,7 +55,7 @@ export function showLoader(screen = 'website') {
   el.className = 'jl'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'JARIN Fitness Studio');
   const tall = innerHeight > innerWidth * 1.15;
   el.innerHTML = `<img class="jl-wp" alt="" aria-hidden="true" decoding="async" src="/photos/${WALL}${tall ? '-p' : (innerWidth < 900 && (devicePixelRatio || 1) < 1.5 ? '-sm' : '')}.webp"><div class="jl-shade" aria-hidden="true"></div>
-    <div class="jl-card"><div class="jl-logo"></div><div class="jl-bar" aria-hidden="true"><i></i></div></div>`;
+    <div class="jl-card"><div class="jl-logo"></div><div class="jl-bar" aria-hidden="true"><i></i></div></div><button type="button" class="jl-skip">Skip</button>`;
   const wp = el.querySelector('.jl-wp'); const showWp = () => wp.classList.add('on'); if (wp.complete) requestAnimationFrame(showWp); else wp.addEventListener('load', showWp);
   document.body.appendChild(el);
   document.documentElement.classList.add('jl-on');
@@ -60,6 +65,7 @@ export function showLoader(screen = 'website') {
   let closed = false;
   const close = (fast = false) => {
     if (closed) return; closed = true;
+    removeEventListener('keydown', onKey);
     document.documentElement.classList.remove('jl-on');
     const finish = () => { stopLogo(); el.remove(); style.remove(); done(); };
     if (fast) { el.classList.add('out'); setTimeout(finish, 600); return; }
@@ -68,11 +74,16 @@ export function showLoader(screen = 'website') {
     setTimeout(finish, 1700);
   };
 
+  // Skip: the button, a tap or click anywhere on the intro, or Esc / Enter / Space.
+  const onKey = e => { if (['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); close(); } };
+  addEventListener('keydown', onKey);
+  el.addEventListener('pointerdown', () => close());
   const start = rc => {
     const c = introFor(rc, screen);
     if (!c.on) { close(true); return; }
     stopLogo = playLogo(el.querySelector('.jl-logo'), 'intro');
-    const secs = reduced ? 1.5 : c.seconds;
+    // The page shows through the glass by the end of the chosen length (4 seconds at most).
+    const secs = Math.max(1.2, (reduced ? 1.5 : Math.min(4, c.seconds)) - 0.65);
     bar.style.animationDuration = secs + 's'; bar.classList.add('run');
     setTimeout(() => close(), secs * 1000);
   };
